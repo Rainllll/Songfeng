@@ -61,7 +61,8 @@ namespace Pine
         const Col Tint=C(Uniforms[Kind]);
         const bool Pinned=PinnedTroop==Kind;
         const bool Fatal=Unit.Loss>=Lives;
-        constexpr double W=426,H=221;
+        constexpr double W=426;
+        const double Extra=Twin()?38.:0.,H=221+Extra;
         double Y=105;
         double X=Origin.X-W*.5;
         if(Pinned){
@@ -78,10 +79,28 @@ namespace Pine
                 return Score;
             };
             const double Left=D.CX-780.,Right=D.CX+780.-W;
-            const int LeftScore=Obstruction(Left);
-            if(D.Zoomed)Y=168;
-            X=Obstruction(Right)<LeftScore?Right:Left;
-            if(X==Left)Y=105;
+            if(Twin()){
+                // Keep both bridge labels in view. Prefer the clearing below
+                // the gate, but move away from a wheel if the player zooms in.
+                const double Low=D.H-H-172.;
+                int BestScore=MAX_int32;
+                double BestY=105;
+                for(P Corner:{P(Right,Low),P(Right,105),P(Left,105),P(Left,Low)}){
+                    Y=Corner.Y;
+                    int Score=Obstruction(Corner.X);
+                    for(int E=0;E<2;++E){
+                        const P Q=D.Project(At(Locate(305.,E),28.))-P(0,77.);
+                        if(Q.X>Corner.X-59&&Q.X<Corner.X+W+59&&Q.Y>Y-25&&Q.Y<Y+H+25)Score+=3;
+                    }
+                    if(Score<BestScore){BestScore=Score;X=Corner.X;BestY=Y;}
+                }
+                Y=BestY;
+            }else{
+                const int LeftScore=Obstruction(Left);
+                if(D.Zoomed)Y=168;
+                X=Obstruction(Right)<LeftScore?Right:Left;
+                if(X==Left)Y=105;
+            }
         }else D.Polygon({{Origin.X-12,Y+1},{Origin.X,Y-12},{Origin.X+12,Y+1}},Brass);
         const Box2 Box{X,Y,W,H};
         Card(D,Box,Pinned);
@@ -102,15 +121,26 @@ namespace Pine
             D.Text(Values[I],X+Centers[I],Y+110,20,I==1?Gold:Ivory);
             if(I>0)D.Box(X+(Centers[I]+Centers[I-1])*.5,Y+76,1,42,Line);
         }
+        if(Twin()){
+            const int FirstGate=Wave.Entry(Wave.FirstOrder[Kind]-1);
+            for(int Entry=0;Entry<2;++Entry){
+                const int Count=Wave.ByBridge[Entry][Kind];
+                const Col Hue=Count?C(RouteColors[Entry]):Dim;
+                const double Left=X+19+Entry*198;
+                D.FillRect({Left,Y+134,188,32},Alpha(Hue,.088f),6);
+                D.Left(FString(Bridges[Entry])+TEXT("   × ")+N(Count),Left+13,Y+150,17,Hue);
+                if(FirstGate==Entry)D.Text(TEXT("首发"),Left+152,Y+150,15,Ivory);
+            }
+        }
         const TCHAR* Tactics[]={
             TEXT("步兵常成群经过弯道，火炮可优先打密集处。"),
             TEXT("疾行会超过前排，连弩选「快兵」优先。"),
             TEXT("甲兵抵挡普通弩箭，火炮和破甲弩更有效。"),
             TEXT("生命降至 43% 时加速 32%，主塔可选「强敌」。")};
-        D.Left(Tactics[Kind],X+20,Y+147,16,Ivory,false);
-        D.FillRect({X+13,Y+168,W-26,40},Alpha(Ink,.91f),6);
-        Emblem(D,{X+35,Y+188},3,13);
-        D.Left(ReadyLine(AtSec,CD),X+56,Y+188,16,CD<=AtSec?Mint:Gold);
-        D.Text(Pinned?TEXT("右键收起"):TEXT("点击固定"),X+365,Y+188,15,Dim,false);
+        D.Left(Tactics[Kind],X+20,Y+Extra+147,16,Ivory,false);
+        D.FillRect({X+13,Y+Extra+168,W-26,40},Alpha(Ink,.91f),6);
+        Emblem(D,{X+35,Y+Extra+188},3,13);
+        D.Left(ReadyLine(AtSec,CD),X+56,Y+Extra+188,16,CD<=AtSec?Mint:Gold);
+        D.Text(Pinned?TEXT("右键收起"):TEXT("点击固定"),X+365,Y+Extra+188,15,Dim,false);
     }
 }

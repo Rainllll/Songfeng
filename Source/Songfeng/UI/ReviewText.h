@@ -32,7 +32,7 @@ namespace Pine::UI
         const double Pct=100.*G.Notes.LastHP/FMath::Max(1.,G.Notes.LastMax);
         const FString Remain=Pct>0&&Pct<.1?FString(TEXT("不足 0.1%")):FString::Printf(TEXT("%.1f%%"),Pct);
         const FString Name=G.Troops[FMath::Clamp(G.LostKind,0,3)].Name;
-        return Name+TEXT("剩 ")+Remain+TEXT(" 生命入城    ·    城防 −")+N(G.Notes.Absorbed);
+        return (G.Twin()?FString(Bridges[G.Notes.LastEntry])+TEXT(" · "):FString())+Name+TEXT("剩 ")+Remain+TEXT(" 生命入城    ·    城防 −")+N(G.Notes.Absorbed);
     }
     inline FString AttackRecord(const Contribution& W){
         return W.BossShots?FString::Printf(TEXT("第 %.1f 秒首次瞄准巨像   ·   共 %d 次"),W.FirstBossShot,W.BossShots):

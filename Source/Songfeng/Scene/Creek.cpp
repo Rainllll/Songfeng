@@ -33,11 +33,13 @@ namespace Pine::Garden
     void Landscape::Stream()
     {
         FinishScope Style(M,Coat::Water);
-        const Col Color[]={C(0x609674),C(0x46A79A),C(0x268F9F),C(0x157B94),C(0x258DA4),C(0x49ACA7),C(0x659978)};
+        const Col Moss[]={C(0x609674),C(0x46A79A),C(0x268F9F),C(0x157B94),C(0x258DA4),C(0x49ACA7),C(0x659978)};
+        const Col Ice[]={C(0xA0D0E6),C(0x5EAFC7),C(0x2E86AA),C(0x185579),C(0x217899),C(0x69BDD7),C(0xBAEBFC)};
+        const Col* Color=Board.Twin()?Ice:Moss;
         const double Lanes[]={-1.,-.82,-.51,0.,.51,.82,1.};
         auto Position=[&](double Y,double Side,double Z){
             const double Extra=7.*sin(.013*Y+2.*Side)+6.*cos(.043*Y);
-            return V(Creek(Y)+Side*(98.+Extra),Y,Z);
+            return V(River(Y)+Side*(98.+Extra),Y,Z);
         };
         for(int j=-98;j<98;j++){
             const double Y=j*18.;
@@ -50,7 +52,7 @@ namespace Pine::Garden
             M.FinishKind=Coat::Stone;
             for(int s:{-1,1}){
                 double A=s==1?Y:Y+18,B=s==1?Y+18:Y;
-                const Col Shore=C(0x9A9865),Bank=C(0x557E46);
+                const Col Shore=Board.Twin()?C(0xD0F6FF):C(0x9A9865),Bank=Board.Twin()?C(0x8FADC3):C(0x557E46);
                 const V Inner=Position(A,.91*s,-3.97),Outer=Position(A,1.08*s,2.);
                 const V Far=Position(B,1.08*s,2.),End=Position(B,.91*s,-3.97);
                 M.FadeQuad(Inner,Outer,Far,End,Shore,Shore,Shore,Shore);
@@ -58,7 +60,8 @@ namespace Pine::Garden
             }
         }
         for(int s:{-1,1})for(double Y=-1490.;Y<1550.;Y+=R(25,63)){
-            if(FMath::Abs(Y+410)<123.||FMath::Abs(Y-55)<95.)continue;
+            if(FMath::Abs(Y-Board.BridgeY(0))<123.)continue;
+            if(Board.Twin()?FMath::Abs(Y-Board.BridgeY(1))<123.:FMath::Abs(Y-55)<95.)continue;
             V Edge=Position(Y,s*R(.87,1.08),-6);
             double Size=R(11.,39.);
             if(R(0,1)>.31){
@@ -67,6 +70,14 @@ namespace Pine::Garden
                 Stone(Edge+AxisS*Size*.86,Size*.56,Size*.42,R(0,Tau),Boulder);
                 Art.Veil.Contact(Flat(Edge),-2.75,Size*1.81,C(0x193448),.49);
                 Art.Veil.Contact(Flat(Edge)-P(s*Size*.79,0),-2.71,Size*.8,C(0xBBFAE6),.27);
+            }
+            if(Board.Twin()){
+                V Shelf=Position(Y,s*R(.61,.88),-4.);
+                const double Width=R(11.,34.);
+                M.Cone(Shelf,Shelf+Up3*6,Width*1.05,Width,C(0xB5DEEA),6);
+                M.Cone(Shelf+Up3*6,Shelf+Up3*8,Width,Width*.86,C(0xEAF9FF),6);
+                if(R(0.,1.)>.59)M.Cylinder(Position(Y+18,s*.32,-3),Width*.49,3.,C(0x94DDFA),5);
+                continue;
             }
             if(R(0,1)>.31){
                 Grove::Tuft(M,Edge+AxisE*s*20,1.75,C(0x7BBF48));
@@ -80,11 +91,13 @@ namespace Pine::Garden
             }
         }
     }
-    void Landscape::Crossing()
+    void Landscape::Crossing(int Entry)
     {
         using namespace Decor;
         FinishScope Surface(M,Coat::Wood);
-        auto Plank=[](int i){return V(-1192+i*25,-410,5+12*cos(i*.24));};
+        const double CenterY=Board.BridgeY(Entry);
+        const Col Paint=Entry?C(0x176886):Scarlet,Trim=Entry?C(0x69DEEA):Gold;
+        auto Plank=[CenterY](int i){return V(-1192+i*25,CenterY,5+12*cos(i*.24));};
         for(int i=-6;i<=6;i++){
             const V Q=Plank(i);
             const Col Wood=Mix(Cedar,C(0xDD935B),float(R(.42,.91)));
@@ -105,14 +118,19 @@ namespace Pine::Garden
                 }
                 if(i<6){
                     V Next=Plank(i+1)+AxisS*95*j;
-                    M.Bar(O+Up3*35,Next+Up3*35,5.3,Scarlet);
-                    M.Bar(O+Up3*40,Next+Up3*40,4.5,Gold,1.25);
+                    M.Bar(O+Up3*35,Next+Up3*35,5.3,Paint);
+                    M.Bar(O+Up3*40,Next+Up3*40,4.5,Trim,1.25);
+                    if(Board.Twin()){
+                        M.Bar(O+Up3*44,Next+Up3*44,4.9,C(0xE5F2FF),2.5);
+                        if(i%2==0)M.Cone(O-Up3*4,O-Up3*(9+R(8,19)),4,.4,C(0xB0E4FF),5);
+                    }
                     M.Bar(O+Up3*13,Next+Up3*13,3.4,Lacquer);
                     M.Bar(O-Up3*4,Next-Up3*4,9,Cedar);
                     M.Bar(O+Up3*16,Next+Up3*31,2.1,Lacquer);
                 }
             }
         }
+        if(Board.Twin())return;
         const V Center(-1317,55,85),Axle=V(1,.29,0).GetSafeNormal(),Flow=Up3^Axle;
         for(int s:{-1,1}){
             V Hub=Center+Axle*(s*80);

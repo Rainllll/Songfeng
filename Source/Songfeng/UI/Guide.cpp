@@ -79,7 +79,12 @@ namespace
             D.Text(OrderName(K)+TEXT("    ")+Wave.Title,X+Off[0],Y0,18,Current?Mint:Ivory);
             for(int J=0;J<4;J++){
                 const int Count=Wave.Counts[J];
-                D.Text(Count?N(Count):FString(TEXT("—")),X+Off[J+1],Y0,19,Count?Ivory:Dim);
+                const double CX=X+Off[J+1];
+                if(Count&&B.Twin()){
+                    D.Text(N(Wave.ByBridge[0][J]),CX-22,Y0,19,C(RouteColors[0]));
+                    D.Text(TEXT("/"),CX,Y0,16,Dim);
+                    D.Text(N(Wave.ByBridge[1][J]),CX+22,Y0,19,C(RouteColors[1]));
+                }else D.Text(Count?N(Count):FString(TEXT("—")),CX,Y0,19,Count?Ivory:Dim);
             }
             D.Text(TEXT("+ ")+N(Wave.Bonus)+TEXT(" 金"),X+Off[5],Y0,18,Gold);
         }
@@ -113,9 +118,9 @@ void FPassSession::Manual(Pen& D)
     Dialog(D,{X,Y,1120,730});
     Icon(D,Glyph::Book,{L+21,Y+58},19,Gold);
     D.Left(TEXT("布防图鉴"),L+63,Y+58,32,Ivory);
-    D.Left(TEXT("守住五波即可过关，城防无损可获三星"),L+261,Y+60,18,Mint,false);
+    D.Left(FString(Game.ChapterName())+TEXT("   ·   守住五波过关，城防无损可获三星"),L+261,Y+60,18,Mint,false);
     D.Button({X+906,Y+32,168,52},110,TEXT("Esc    返回"),false,true,19);
-    const TCHAR* Names[]={TEXT("塔楼与专精"),TEXT("山道敌情"),TEXT("操作指南")};
+    const TCHAR* Names[]={TEXT("塔楼与专精"),Game.Twin()?TEXT("双桥敌情"):TEXT("山道敌情"),TEXT("操作指南")};
     for(int I=0;I<3;I++){
         Box2 A{L+I*346.,Y+111,336,55};
         const bool Chosen=BookIndex==I;
@@ -135,7 +140,12 @@ void FPassSession::Manual(Pen& D)
         D.Left(TEXT("碎冰    火炮或陨火命中减速的敌人，额外造成 ")+N(FMath::RoundToInt(Game.Bonus*100))+TEXT("% 伤害。"),L+56,Y+677,19,Blue,false);
     }else if(BookIndex==1){
         Shield(D,{L+18,Y+677},16,Gold);
-        D.Left(TEXT("备战按 Q 轮看出兵时间和闯关代价。巨像闯入会直接失守。"),L+56,Y+677,19,Gold,false);
+        if(Game.Twin()){
+            D.Left(TEXT("北桥"),L+56,Y+677,19,Gold);
+            D.Left(TEXT("/"),L+108,Y+677,18,Sub);
+            D.Left(TEXT("南桥"),L+133,Y+677,19,Blue);
+            D.Left(TEXT("按两桥分别统计。南桥更短，备战按 Q 查看出兵顺序。"),L+200,Y+677,19,Ivory,false);
+        }else D.Left(TEXT("备战按 Q 轮看出兵时间和闯关代价。巨像闯入会直接失守。"),L+56,Y+677,19,Gold,false);
     }else D.Left(TEXT("Q  敌情预告      右键取消选择      M  静音      N  飘字      V  画质      F11  全屏"),L+4,Y+677,18,Sub,false);
     D.Text(BookIndex==0?TEXT("上下选塔    左右翻页"):TEXT("左右方向键翻页"),X+978,Y+677,17,Dim,false);
 }

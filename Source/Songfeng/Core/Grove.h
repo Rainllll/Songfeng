@@ -2,7 +2,7 @@
 #include "Core/Form.h"
 namespace Pine::Grove
 {
-    inline void PineTree(Mesh& M,V O,double H,Col Hue)
+    inline void PineTree(Mesh& M,V O,double H,Col Hue,bool Snow=false)
     {
         FinishScope Style(M,Coat::Wood);
         const double Seed=.011*O.X+.074*O.Y;
@@ -32,8 +32,22 @@ namespace Pine::Grove
             for(int i=0;i<N;i++){
                 const int k=(i+1)%N;
                 M.Gradient(Core+Up3*(Tip*.094),Edge[k],Edge[i],Low,Low,Low);
-                M.FadeQuad(Edge[i],Edge[k],Middle[k],Middle[i],Rim[i],Rim[k],Body*1.04f,Body*1.07f);
-                M.Gradient(Middle[i],Middle[k],Core+Up3*Tip+Lean*.17,Body,Body,Top);
+                if(Snow){
+                    // Scalloped overhangs follow the branches, leaving dark needles underneath.
+                    auto Overhang=[&](int n){
+                        return FMath::Lerp(Edge[n],Middle[n],.39+.21*sin(n*1.43+j+Seed));
+                    };
+                    const V A=Overhang(i),B=Overhang(k);
+                    const V Pad=Up3*H*.018;
+                    const Col Blue=C(0x8FB9CB),Light=C(0xDEEFF6),Peak=C(0xF8FDFE);
+                    M.FadeQuad(Edge[i],Edge[k],B,A,Rim[i],Rim[k],Body,Body);
+                    M.Quad(A,B,B+Pad,A+Pad,Blue);
+                    M.FadeQuad(A+Pad,B+Pad,Middle[k]+Pad,Middle[i]+Pad,Blue,Light,Peak,Light);
+                    M.Gradient(Middle[i]+Pad,Middle[k]+Pad,Core+Up3*Tip+Lean*.17,Light,Light,Peak);
+                }else{
+                    M.FadeQuad(Edge[i],Edge[k],Middle[k],Middle[i],Rim[i],Rim[k],Body*1.04f,Body*1.07f);
+                    M.Gradient(Middle[i],Middle[k],Core+Up3*Tip+Lean*.17,Body,Body,Top);
+                }
                 if(i%2==0&&j<4){
                     V D=Dir(Seed+.31*j+Tau*i/N);
                     V K=Edge[i]+D*Radius*.071-Up3*.036*H;

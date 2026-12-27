@@ -5,6 +5,9 @@ namespace Pine::Tests
     namespace
     {
         constexpr int SitesByValue[]={2,4,6,5,1,8,0,9,3,7};
+        // Reuse purchasing patterns across maps. The same tactical role can
+        // belong to another pad (junction, crossfire, last line, etc.).
+        constexpr int FordSites[SiteCount]={0,1,7,2,6,4,5,8,9,3};
         constexpr Order Mixed[]={
             {2,1,1},{4,0,1},{6,2,1},{4,0,2},{2,1,2},{5,0,1},{4,0,3,1},{2,1,3,2},
             {6,2,2},{5,0,2},{6,2,3,2},{5,0,3,2},{8,1,1},{8,1,2},{1,0,1},{1,0,2}
@@ -25,7 +28,8 @@ namespace Pine::Tests
     bool NextOrder(const Pass& G,int Policy,Order& Out)
     {
         if(Policy<0)return false;
-        auto Accept=[&](const Order& O){
+        auto Accept=[&](Order O){
+            if(G.Twin())O.Id=FordSites[O.Id];
             if(!G.Towers.IsValidIndex(O.Id))return false;
             const auto& A=G.Towers[O.Id];
             if(A.Rank>=O.Rank || (A.Kind>=0 && A.Kind!=O.Kind))return false;
@@ -56,8 +60,8 @@ namespace Pine::Tests
             for(const auto& A:G.Army){
                 if(A.HP<=0)continue;
                 int Hit=G.StrikeCount(A.Pos);
-                if(A.Kind!=3&&Hit<3&&A.Dist<G.Len*.85)continue;
-                double Value=Hit+2.*A.Dist/G.Len+(A.Slow>0?1.:0.)+(A.Kind==3?12.:0.);
+                if(A.Kind!=3&&Hit<3&&A.Dist<G.RouteLength(A.Entry)*.85)continue;
+                double Value=Hit+2.*A.Dist/G.RouteLength(A.Entry)+(A.Slow>0?1.:0.)+(A.Kind==3?12.:0.);
                 if(Value>Priority){Best=&A;Priority=Value;}
             }
             if(Best){if(!G.Casting)In.Press(EKeys::E);else In.ClickAt(Best->Pos);return true;}
@@ -195,9 +199,9 @@ namespace Pine::Tests
 #undef VERIFY_SF
         return true;
     }
-    bool Benchmark(const Rules& Data)
+    static bool MeasureChapter(const Rules& Data)
     {
-        if(!CheckRules(Data)||!CheckCollapses(Data)||!CheckTactics(Data))return false;
+        const TCHAR* Prefix=Data.Twin()?TEXT("FROST"):TEXT("PINE");
         bool OK=true;
         for(int Policy=-1;Policy<=9;Policy++)for(int Skill=0;Skill<2;Skill++){
             Pass G;
@@ -219,7 +223,7 @@ namespace Pine::Tests
             }
             int Split[4]{};G.DamageShares(Split);
             if(Split[0]+Split[1]+Split[2]+Split[3]!=(Policy<0?0:100))OK=false;
-            UE_LOG(LogTemp,Display,TEXT("PINE_BENCH policy=%d skill=%d trail=%s %s"),Policy,Skill,*Trail,*G.Audit());
+            UE_LOG(LogTemp,Display,TEXT("%s_BENCH policy=%d skill=%d trail=%s %s"),Prefix,Policy,Skill,*Trail,*G.Audit());
             if(G.End==Playing || (Policy<0 && G.End!=Defeat))OK=false;
         }
         TArray<int32> Reference;
@@ -235,7 +239,7 @@ namespace Pine::Tests
             auto EndState=G.Encode(G);
             if(Reference.IsEmpty())Reference=EndState;
             bool Same=EndState==Reference&&G.End==Victory;
-            UE_LOG(LogTemp,Display,TEXT("PINE_PACE fps=%d speed=%d identical=%d %s"),Hz,Speed,int(Same),*G.Audit());
+            UE_LOG(LogTemp,Display,TEXT("%s_PACE fps=%d speed=%d identical=%d %s"),Prefix,Hz,Speed,int(Same),*G.Audit());
             OK&=Same;
         }
         if(FParse::Param(FCommandLine::Get(),TEXT("SFSweep"))){
@@ -255,9 +259,17 @@ namespace Pine::Tests
                         Row+=G.End==Victory?G.Lives==G.MaxLives?TEXT("+"):TEXT("o"):TEXT("·");
                     }
                 }
-                UE_LOG(LogTemp,Display,TEXT("PINE_SWEEP HP=%d%s"),Value,*Row);
+                UE_LOG(LogTemp,Display,TEXT("%s_SWEEP HP=%d%s"),Prefix,Value,*Row);
             }
         }
         return OK;
+    }
+    bool Benchmark(const Rules& Data)
+    {
+        if(!CheckRules(Data)||!CheckCollapses(Data)||!CheckTactics(Data))return false;
+        Rules Ford;
+        if(!Ford.Load(1)||!CheckCrossing(Data,Ford))return false;
+        const bool Original=MeasureChapter(Data);
+        return MeasureChapter(Ford)&&Original;
     }
 }

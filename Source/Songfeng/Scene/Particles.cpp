@@ -108,61 +108,64 @@ namespace Pine
         TGuardValue<bool> LightPacking(D.Compact,true);
         TGuardValue<bool> GlowPacking(G.Compact,true);
         Grove::Pennant(L.Solid,At(Road.Last())+V(101,0,478),1.35,T,C(0xE93626));
-        // The stream powers a small timber wheel below the bridge.
-        {
-            Mesh& M=L.Solid;V Axle=V(1,.29,0).GetSafeNormal(),Flow=Up3^Axle;
-            V Center(-1317,55,85);
-            Col Wood=C(0x99502B),Rim=C(0x623329),Edge=C(0xDFAB66);
-            FinishScope Timber(M,Coat::Wood);
-            M.Lathe(Center-Axle*107,Center+Axle*97,14,14,Rim,12);
-            for(int s:{-1,1}){
-                V Hub=Center+Axle*(s*24.);
-                M.Arc(Hub,Axle,82,7,Rim,30,0,Tau,6);
-                M.Arc(Hub,Axle,64,4.8,Wood,30,0,Tau,5);
-                M.Arc(Hub+Axle*(s*6.),Axle,84,2.5,Edge,18,0,Tau,4);
-                M.Lathe(Hub-Axle*12,Hub+Axle*12,23,23,Wood,14);
-                M.Lathe(Hub+Axle*(12*s),Hub+Axle*(17*s),23,20,Edge,14);
-                for(int j=0;j<6;j++){
-                    double Angle=.7*T+Tau*j/6.;
-                    M.Bar(Hub,Hub+(Flow*sin(Angle)-Up3*cos(Angle))*84,4.5,Wood);
+        if(Twin())WinterAir(L);
+        else{
+            // The stream powers a small timber wheel below the bridge.
+            {
+                Mesh& M=L.Solid;V Axle=V(1,.29,0).GetSafeNormal(),Flow=Up3^Axle;
+                V Center(-1317,55,85);
+                Col Wood=C(0x99502B),Rim=C(0x623329),Edge=C(0xDFAB66);
+                FinishScope Timber(M,Coat::Wood);
+                M.Lathe(Center-Axle*107,Center+Axle*97,14,14,Rim,12);
+                for(int s:{-1,1}){
+                    V Hub=Center+Axle*(s*24.);
+                    M.Arc(Hub,Axle,82,7,Rim,30,0,Tau,6);
+                    M.Arc(Hub,Axle,64,4.8,Wood,30,0,Tau,5);
+                    M.Arc(Hub+Axle*(s*6.),Axle,84,2.5,Edge,18,0,Tau,4);
+                    M.Lathe(Hub-Axle*12,Hub+Axle*12,23,23,Wood,14);
+                    M.Lathe(Hub+Axle*(12*s),Hub+Axle*(17*s),23,20,Edge,14);
+                    for(int j=0;j<6;j++){
+                        double Angle=.7*T+Tau*j/6.;
+                        M.Bar(Hub,Hub+(Flow*sin(Angle)-Up3*cos(Angle))*84,4.5,Wood);
+                    }
+                }
+                for(int j=0;j<12;j++){
+                    double Angle=.7*T+Tau*j/12.;
+                    const V Radius=Flow*sin(Angle)-Up3*cos(Angle);
+                    const V O=Center+Radius*88;
+                    // Each paddle turns about its axle with the rim.
+                    const FQuat Spin(Axle,Angle);
+                    M.Rounded(O,V(38,4.5,15),2.6,Mix(Wood,Edge,float(.09+.12*sin(j*3.))),(Spin*Axle.Rotation().Quaternion()).Rotator());
+                    M.Bar(O-Axle*39+Radius*14,O+Axle*39+Radius*14,2.4,Edge);
+                    for(int k:{-1,1})M.Cone(O+Axle*k*27,O+Axle*k*36,5,3.5,Edge,6);
+                }
+                for(int j=0;j<11;j++){
+                    double U=FMath::Frac(j*.618+T*1.1);
+                    V O=Center-Up3*82+Flow*(44+U*85)+V(25*sin(j*1.4),0,32*U*(1.-U));
+                    D.Bar(O,O+Flow*(8.+6.*U),2,C(0xAAF2DC),1.);
                 }
             }
-            for(int j=0;j<12;j++){
-                double Angle=.7*T+Tau*j/12.;
-                const V Radius=Flow*sin(Angle)-Up3*cos(Angle);
-                const V O=Center+Radius*88;
-                // Each paddle turns about its axle with the rim.
-                const FQuat Spin(Axle,Angle);
-                M.Rounded(O,V(38,4.5,15),2.6,Mix(Wood,Edge,float(.09+.12*sin(j*3.))),(Spin*Axle.Rotation().Quaternion()).Rotator());
-                M.Bar(O-Axle*39+Radius*14,O+Axle*39+Radius*14,2.4,Edge);
-                for(int k:{-1,1})M.Cone(O+Axle*k*27,O+Axle*k*36,5,3.5,Edge,6);
+            for(int j=0;j<50;j++){
+                double Y=FMath::Fmod(j*233.+T*74.,2300.)-1150.;
+                V O(-1194-131*sin((Y+410)*.0036)+66*sin(j*2.7),Y,-1);
+                V F(-.46*cos((Y+410)*.0036),1,0);
+                const double Glint=.5+.5*sin(T*3+j);
+                D.Bar(O,O+F*(6+20*Glint),1.1+Glint,C(0x7DE9E2),.25);
+                if(j%4==0&&Glint>.7){
+                    const double Size=16.*(Glint-.7);
+                    G.Bar(O-F*Size*1.5,O+F*Size*1.5,Size*.32,C(0xCFF4E9));
+                    G.Bar(O-AxisE*Size,O+AxisE*Size,Size*.27,C(0xCAECDD));
+                }
             }
-            for(int j=0;j<11;j++){
-                double U=FMath::Frac(j*.618+T*1.1);
-                V O=Center-Up3*82+Flow*(44+U*85)+V(25*sin(j*1.4),0,32*U*(1.-U));
-                D.Bar(O,O+Flow*(8.+6.*U),2,C(0xAAF2DC),1.);
+            for(int j=0;j<37;j++){
+                double A=T*(1.37+.25*cos(j))+j*4.1;
+                V O(FMath::Fmod(j*431.+T*53,3900.)-1950,990*cos(j*6.5)+25*sin(A),105+80*sin(A*.54));
+                const V Stem=V(12.,5*sin(A),7*cos(A)),Wing=V(1.,6*cos(A),6*sin(A));
+                const Col Leaf=C(j%3==0?0xCF5926:j%3==1?0xFFC359:0xFFD964);
+                L.Solid.Gradient(O-Stem,O-Wing,O+Stem,Leaf*.67f,Leaf,Leaf*1.28f);
+                L.Solid.Gradient(O-Stem,O+Stem,O+Wing+Up3*3,Leaf*.67f,Leaf*1.28f,Leaf);
+                if(j%5==0)L.Veil.Halo(O,16.,C(0xFFC155),.15);
             }
-        }
-        for(int j=0;j<50;j++){
-            double Y=FMath::Fmod(j*233.+T*74.,2300.)-1150.;
-            V O(-1194-131*sin((Y+410)*.0036)+66*sin(j*2.7),Y,-1);
-            V F(-.46*cos((Y+410)*.0036),1,0);
-            const double Glint=.5+.5*sin(T*3+j);
-            D.Bar(O,O+F*(6+20*Glint),1.1+Glint,C(0x7DE9E2),.25);
-            if(j%4==0&&Glint>.7){
-                const double Size=16.*(Glint-.7);
-                G.Bar(O-F*Size*1.5,O+F*Size*1.5,Size*.32,C(0xCFF4E9));
-                G.Bar(O-AxisE*Size,O+AxisE*Size,Size*.27,C(0xCAECDD));
-            }
-        }
-        for(int j=0;j<37;j++){
-            double A=T*(1.37+.25*cos(j))+j*4.1;
-            V O(FMath::Fmod(j*431.+T*53,3900.)-1950,990*cos(j*6.5)+25*sin(A),105+80*sin(A*.54));
-            const V Stem=V(12.,5*sin(A),7*cos(A)),Wing=V(1.,6*cos(A),6*sin(A));
-            const Col Leaf=C(j%3==0?0xCF5926:j%3==1?0xFFC359:0xFFD964);
-            L.Solid.Gradient(O-Stem,O-Wing,O+Stem,Leaf*.67f,Leaf,Leaf*1.28f);
-            L.Solid.Gradient(O-Stem,O+Stem,O+Wing+Up3*3,Leaf*.67f,Leaf*1.28f,Leaf);
-            if(j%5==0)L.Veil.Halo(O,16.,C(0xFFC155),.15);
         }
         for(int j=0;j<Towers.Num();j++)Model(L,j);
         if(!Fallen.IsEmpty())DrawFallen(L);
@@ -197,9 +200,9 @@ namespace Pine
                 D.FlatRing(S,16,R+4,12,Outline,112);
                 D.FlatRing(S,19,R+1,6,Dye,112);
                 for(int i=0;i<6;i++)G.FlatRing(S,21,R,6,Dye,6,T*.24+i*Tau/6.,Tau*.032);
-                auto H=[](P Q){return Q.X>-1370&&Q.X<-1014&&Q.Y<-301?28.:7.;};
-                for(double d=0;d<Len;d+=19.){
-                    P A0=Locate(d),B0=Locate(d+19.);
+                auto H=[](P Q){return Q.X>-1370&&Q.X<-1014?28.:7.;};
+                for(int Entry=0;Entry<Routes();++Entry)for(double d=0;d<SectionLength(Entry);d+=19.){
+                    P A0=Locate(d,Entry),B0=Locate(FMath::Min(d+19.,SectionLength(Entry)),Entry);
                     if((A0-S).SizeSquared()>R*R)continue;
                     D.Bar(At(A0,H(A0)),At(B0,H(B0)),15,Outline,1.);
                     D.Bar(At(A0,H(A0)+2),At(B0,H(B0)+2),8,Dye,1.);
@@ -216,16 +219,16 @@ namespace Pine
                         }
                     }
                 }
-                for(double d=FMath::Fmod(T*122.,186.);d<Len-18;d+=186.){
-                    P Q=Locate(d);if((Q-S).SizeSquared()>R*R)continue;
-                    V O=At(Q,H(Q)+5);V F=At(PathDirection(d));
+                for(int Entry=0;Entry<Routes();++Entry)for(double d=FMath::Fmod(T*122.,186.);d<SectionLength(Entry)-18;d+=186.){
+                    P Q=Locate(d,Entry);if((Q-S).SizeSquared()>R*R)continue;
+                    V O=At(Q,H(Q)+5);V F=At(PathDirection(d,Entry));
                     for(int s:{-1,1})G.Bar(O-F*14+(Up3^F)*19*s,O+F*12,5,C(0xFFFBE0),1.);
                 }
             }
             if(!Fighting && Round==0 && Id<0){
-                for(int j=0;j<3;j++){
-                    V Head=At(Locate(125+j*61+FMath::Fmod(T*97.,180.)),34);
-                    for(int k:{-1,1})G.Bar(Head+V(-28,24*k,0),Head,6,C(0xFFF684));
+                for(int Entry=0;Entry<Routes();++Entry)for(int j=0;j<3;j++){
+                    V Head=At(Locate(125+j*61+FMath::Fmod(T*97.,180.),Entry),34);
+                    for(int k:{-1,1})G.Bar(Head+V(-28,24*k,0),Head,6,Twin()?C(RouteColors[Entry]):C(0xFFF684));
                 }
             }
         }

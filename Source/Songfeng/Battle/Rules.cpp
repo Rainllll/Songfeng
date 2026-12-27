@@ -25,17 +25,21 @@ namespace Pine
         }
     }
 
-    bool Rules::Load()
+    bool Rules::Load(int Index)
     {
-        auto JsonData=ReadDesign(TEXT("Pass"));
+        if(Index<0||Index>=ChapterCount)return false;
+        *this=Rules{};
+        Chapter=Index;
+        const Json Shared=ReadDesign(TEXT("Pass"));
+        const Json JsonData=Chapter==1?ReadDesign(TEXT("Frostford")):Shared;
         Version=int(Num(JsonData,TEXT("version"),0,1,9999));
         Budget=int(Num(JsonData,TEXT("coins"),250,60,3000));
         MaxLives=int(Num(JsonData,TEXT("hearts"),12,1,50));
-        SkillDelay=Num(JsonData,TEXT("skillCooldown"),17,2,90);
-        SkillRadius=Num(JsonData,TEXT("meteorRadius"),280,100,600);
-        SkillDamage=Num(JsonData,TEXT("meteorDamage"),320,50,2000);
-        Chill=Num(JsonData,TEXT("chillSeconds"),1.55,.25,5);
-        Bonus=Num(JsonData,TEXT("shatterBonus"),.43,0,2);
+        SkillDelay=Num(Shared,TEXT("skillCooldown"),17,2,90);
+        SkillRadius=Num(Shared,TEXT("meteorRadius"),280,100,600);
+        SkillDamage=Num(Shared,TEXT("meteorDamage"),320,50,2000);
+        Chill=Num(Shared,TEXT("chillSeconds"),1.55,.25,5);
+        Bonus=Num(Shared,TEXT("shatterBonus"),.43,0,2);
         const TArray<TSharedPtr<FJsonValue>>* A=nullptr;
         auto LoadPoints=[&](const TCHAR* Name,TArray<P>& Into){
             if(!JsonData->TryGetArrayField(Name,A))return false;
@@ -51,10 +55,19 @@ namespace Pine
             return true;
         };
         if(!LoadPoints(TEXT("road"),Road)||Road.Num()<2||!LoadPoints(TEXT("pads"),Sites)||Sites.Num()!=SiteCount)return false;
-        Distance.Add(0);
-        for(int i=1;i<Road.Num();i++){
-            Len+=(Road[i]-Road[i-1]).Size();
-            Distance.Add(Len);
+        auto Measure=[](const TArray<P>& Path,TArray<double>& Stops){
+            Stops.Add(0.);
+            for(int i=1;i<Path.Num();++i)Stops.Add(Stops.Last()+(Path[i]-Path[i-1]).Size());
+            return Stops.Last();
+        };
+        Len=Measure(Road,Distance);
+        if(Chapter==1){
+            if(!LoadPoints(TEXT("southRoad"),SouthRoad)||SouthRoad.Num()<2)return false;
+            const int Junction=Road.IndexOfByKey(SouthRoad.Last());
+            if(Junction<=0||Junction>=Road.Num()-1||Road[0]==SouthRoad[0])return false;
+            SouthLen=Measure(SouthRoad,SouthDistance);
+            MergeAt=Distance[Junction];
+            if(Version==int(Num(Shared,TEXT("version"),0,1,9999)))return false;
         }
         if(!JsonData->TryGetArrayField(TEXT("waves"),A)||A->Num()!=WaveCount)return false;
         for(auto& Value:*A){
@@ -68,14 +81,18 @@ namespace Pine
             Wave.Scale=Num(Item,TEXT("scale"),1,.2,10);
             Wave.Bonus=int(Num(Item,TEXT("bonus"),40,0,500));
             if(!Wave.Units.Len()||Wave.Units.Len()>80)return false;
-            for(auto U:Wave.Units){
-                if(U<'0'||U>'3')return false;
-                Wave.Counts[U-'0']++;
+            Wave.Entries=Word(Item,TEXT("entries"),TEXT(""));
+            if(Wave.Entries.Len()!=(Twin()?Wave.Units.Len():0))return false;
+            for(int i=0;i<Wave.Units.Len();++i){
+                const int Kind=Wave.Units[i]-'0',Gate=Wave.Entry(i);
+                if(Kind<0||Kind>3||(Twin()&&!Gate&&Wave.Entries[i]!='N'))return false;
+                ++Wave.Counts[Kind];++Wave.Arrivals[Gate];++Wave.ByBridge[Gate][Kind];
             }
+            if(Twin()&&(!Wave.Arrivals[0]||!Wave.Arrivals[1]))return false;
             Wave.Schedule();
             Waves.Add(MoveTemp(Wave));
         }
-        if(!JsonData->TryGetArrayField(TEXT("towers"),A)||A->Num()!=3)return false;
+        if(!Shared->TryGetArrayField(TEXT("towers"),A)||A->Num()!=3)return false;
         for(int i=0;i<3;i++){
             if((*A)[i]->Type!=EJson::Object)return false;
             const auto& O=(*A)[i]->AsObject();Weapon& W=Types[i];
@@ -88,7 +105,7 @@ namespace Pine
             W.Cycle=Num(O,TEXT("reload"),1,.15,4);
             W.Radius=Num(O,TEXT("range"),420,150,900);
         }
-        if(!JsonData->TryGetArrayField(TEXT("enemies"),A)||A->Num()!=4)return false;
+        if(!Shared->TryGetArrayField(TEXT("enemies"),A)||A->Num()!=4)return false;
         for(int i=0;i<4;i++){
             if((*A)[i]->Type!=EJson::Object)return false;
             const auto& O=(*A)[i]->AsObject();Soldier& S=Troops[i];
@@ -102,17 +119,22 @@ namespace Pine
         return Version>0;
     }
 
-    P Rules::Locate(double S)const
+    static P SamplePath(const TArray<P>& Path,const TArray<double>& Stops,double S)
     {
-        if(S<=0)return Road[0];
-        for(int i=1;i<Distance.Num();i++){
-            if(S<Distance[i])return FMath::Lerp(Road[i-1],Road[i],(S-Distance[i-1])/(Distance[i]-Distance[i-1]));
+        if(S<=0)return Path[0];
+        for(int i=1;i<Stops.Num();i++){
+            if(S<Stops[i])return FMath::Lerp(Path[i-1],Path[i],(S-Stops[i-1])/(Stops[i]-Stops[i-1]));
         }
-        return Road.Last();
+        return Path.Last();
     }
-    P Rules::PathDirection(double S)const
+    P Rules::Locate(double S,int Entry)const
     {
-        return (Locate(S+34)-Locate(S-34)).GetSafeNormal();
+        if(Entry&&Twin()&&S<SouthLen)return SamplePath(SouthRoad,SouthDistance,S);
+        return SamplePath(Road,Distance,LeadDistance(S,Entry));
+    }
+    P Rules::PathDirection(double S,int Entry)const
+    {
+        return (Locate(S+34,Entry)-Locate(S-34,Entry)).GetSafeNormal();
     }
     int Rules::Closest(P Where)const
     {
@@ -127,15 +149,19 @@ namespace Pine
     double Rules::LengthInRange(P Site,double Radius)const
     {
         double Span=0;
-        // Exact intersection lengths for each straight part of the path.
-        for(int i=1;i<Road.Num();i++){
-            double D=Distance[i]-Distance[i-1];
-            P U=(Road[i]-Road[i-1])/D,V0=Site-Road[i-1];
+        // Count the shared section once, even when both approaches are in range.
+        for(int Entry=0;Entry<Routes();++Entry){
+          const auto& Path=Entry?SouthRoad:Road;
+          const auto& Stops=Entry?SouthDistance:Distance;
+          for(int i=1;i<Path.Num();i++){
+            double D=Stops[i]-Stops[i-1];
+            P U=(Path[i]-Path[i-1])/D,V0=Site-Path[i-1];
             double M=U|V0;
             double H=FMath::Square(Radius)-V0.SizeSquared()+M*M;
             if(H<=0)continue;
             double Off=sqrt(H);
             Span+=FMath::Max(0.,FMath::Min(D,M+Off)-FMath::Max(0.,M-Off));
+          }
         }
         return Span/100.;
     }

@@ -11,7 +11,7 @@ namespace Pine::Garden
         const V Shift=Dir(Angle*.73)*W*.169;
         const double Aspect=R(.65,.95);
         const Col Lower=Mix(Base,C(0x152738),.49f);
-        const Col Cap=Mix(Base,C(0xDDC4A0),.22f);
+        const Col Cap=Board.Twin()?Mix(Base,C(0xE8F2FE),W>26?.89f:.36f):Mix(Base,C(0xDDC4A0),.22f);
         for(int i=0;i<N;i++){
             const double U=Tau*i/N;
             V F=(Dir(Angle)*cos(U)+Dir(Angle+Tau*.25)*sin(U)*Aspect)*W*R(.85,1.08);

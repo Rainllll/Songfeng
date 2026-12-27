@@ -12,7 +12,7 @@ void FPassSession::Paint(APassTable& Table,UCanvas* Canvas)
     D.Now=Time;D.DownId=PressedId;D.HotId=NavId>0?NavId:HoverId;D.HotAge=Time-HoverSince;
     if(!Prepared||Page==EViewPage::Error){
         D.Box(0,0,D.W,D.H,Dark);
-        D.Banner(TEXT("布防数据不可用，请检查 Pass.json 之后重新启动"),Coral,D.CY,650);
+        D.Banner(TEXT("布防数据不可用，请检查 Content/Design 后重启"),Coral,D.CY,650);
         return;
     }
     if(Test==9){FallCaption(D);return;}
@@ -79,18 +79,29 @@ void FPassSession::Title(Pen& D,const UPassProfile& Profile)
     Wordmark(D,O+P(.5,1.9),1.34,Brass);
     Wordmark(D,O,1.34,C(0xFFF0CA));
     Seal(D,{X+229,Y+251+Lift});
-    D.Text(TEXT("山 道 守 卫    ·    五 波 迎 敌"),X,Y+366,21,Gold);
-    TitleRule(D,X,Y+411,201);
+    for(int I=0;I<ChapterCount;++I){
+        const bool Chosen=I==Game.Chapter;
+        const Col Hue=I==0?Gold:Blue;
+        const Box2 Area{X-208+215.*I,Y+348,201,74};
+        const double CY=Area.Center().Y+D.Control(Area,Action::Chapter+I,false,true,Hue,Chosen);
+        Key(D,{Area.X+29,CY},N(I+1),28,Chosen?Hue:Sub);
+        D.Left(Chapters[I],Area.X+56,CY-12,22,Chosen?Hue:Ivory);
+        D.Left(I==0?TEXT("秋林山道"):TEXT("雪谷双桥"),Area.X+56,CY+14,16,Chosen?Ivory:Sub,false);
+        if(Chosen){
+            D.Box(Area.X+12,CY+33,177,2,Hue);
+            Knot(D,{Area.X+174,CY},7,Hue);
+        }
+    }
     if(HasSave){
         Shield(D,{X-148,Y+457},15,C(0xF6AB79));
         D.Left(TEXT("城防 ")+N(Saved.Lives)+TEXT(" / ")+N(Game.MaxLives),X-124,Y+457,20,Ivory);
         D.Box(X,Y+444,1,27,Line);
         Coin(D,{X+43,Y+457},13);
         D.Left(TEXT("金币 ")+N(Saved.Coins),X+66,Y+457,20,Gold);
-    }else if(Profile.Wins>0){
-        for(int I=0;I<3;I++)Star(D,{X-140+I*34.,Y+457},15,Profile.Stars>I?Gold:Dim);
-        D.Text(TEXT("最佳战绩   ")+N(Profile.Best),X+68,Y+457,21,Ivory);
-    }else D.Text(TEXT("沿山路布置防御，守住东边的城门"),X,Y+456,20,Sub,false);
+    }else if(Profile.WinsFor(Game.Chapter)>0){
+        for(int I=0;I<3;I++)Star(D,{X-140+I*34.,Y+457},15,Profile.StarsFor(Game.Chapter)>I?Gold:Dim);
+        D.Text(TEXT("最佳战绩   ")+N(Profile.BestFor(Game.Chapter)),X+68,Y+457,21,Ivory);
+    }else D.Text(Game.Twin()?TEXT("南桥路短，守好两路交汇处"):TEXT("沿山路布置防御，守住东边的城门"),X,Y+456,20,Sub,false);
 
     Box2 Start{X-208,Y+505,416,80};
     double Rise=D.Control(Start,112,true,true,Gold);
@@ -105,7 +116,7 @@ void FPassSession::Title(Pen& D,const UPassProfile& Profile)
     }
     double Foot=Y+(HasSave?775.:722.);
     Knot(D,{X-135,Foot},4,Brass);Knot(D,{X+135,Foot},4,Brass);
-    D.Text(HasSave?TEXT("自动保存至本波布防阶段"):TEXT("布阵和战绩自动保存在本机"),X,Foot,17,Sub,false);
+    D.Text(HasSave?TEXT("各关独立保存至本波布防阶段"):TEXT("各关布阵和战绩独立保存"),X,Foot,17,Sub,false);
     const double R=D.W-28,B=D.H-79;
     Box2 Sound{R-429,B,62,52};
     double DY=D.Control(Sound,103);
@@ -124,7 +135,7 @@ void FPassSession::Pause(Pen& D,const UPassProfile& Profile)
     const double X=D.CX,Y=D.CY-318;
     Dialog(D,{X-353,Y,706,636});
     Caption(D,X,Y+65,AutoPause?TEXT("已自动暂停"):Game.Fighting?TEXT("战斗暂停"):TEXT("布防暂停"),
-        OrderName(Game.Round)+TEXT("    ·    ")+Game.Waves[Game.CurrentWave()].Title);
+        FString(Game.ChapterName())+TEXT("    ·    ")+OrderName(Game.Round)+TEXT("    ·    ")+Game.Waves[Game.CurrentWave()].Title);
     TitleRule(D,X,Y+144,288);
     IconButton(D,{X-288,Y+169,576,70},110,Game.Hold?Glyph::Pause:Glyph::Play,
         Game.Hold?TEXT("返回战场   ·   战术暂停中"):TEXT("继续游戏"),true,25);
@@ -207,7 +218,7 @@ void FPassSession::Confirm(Pen& D)
     D.Dot({X,Y-123},22,Alpha(Hue,.14f),12);
     D.Text(TEXT("!"),X,Y-123,26,Hue);
     D.Text(New?TEXT("重新开局？"):Rewind?TEXT("重试本波？"):Quit?TEXT("退出松风关？"):TEXT("返回主菜单？"),X,Y-62,32,Ivory);
-    D.Text(New?TEXT("新布阵会替换当前进度，最高战绩会保留。"):Rewind?TEXT("恢复本波开战前的金币、城防和布阵，可全额拆塔。"):
+    D.Text(New?TEXT("仅重置本关布阵。其他关卡和最高战绩会保留。"):Rewind?TEXT("恢复本波开战前的金币、城防和布阵，可全额拆塔。"):
         Quit&&!InFight?TEXT("已保存的布阵和战绩会保留在本机。"):TEXT("保留本波开战前的布阵，当前战斗进度会丢失。"),X,Y-3,20,Sub,false);
     D.Button({X-303,Y+55,293,64},110,TEXT("Esc   取消"),false,true,21);
     const double Rise=D.Control({X+10,Y+55,293,64},116,true,PageAge>.14,Hue);

@@ -4,7 +4,8 @@ param(
     [ValidateSet('Editor','Play','Package')][string]$Mode = 'Editor',
     [string]$EngineRoot = 'E:\UnrealEngine\UE_5.8',
     [string]$CacheRoot = 'E:\UnrealCache\Songfeng',
-    [ValidateRange(1,32)][int]$Jobs = 3
+    [ValidateRange(1,32)][int]$Jobs = 3,
+    [ValidateRange(1,2)][int]$Chapter = 1
 )
 $ErrorActionPreference = 'Stop'
 $projectDir = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -43,6 +44,7 @@ try {
     if ($Mode -eq 'Play') {
         $options = '"' + $project + '" -game -NoSplash -NoLiveCoding -NoAnalytics -culture=zh-Hans'
         $options += ' -UserDir="' + $CacheRoot + '\DesignTests"'
+        if ($PSBoundParameters.ContainsKey('Chapter')) { $options += " -SFChapter=$Chapter -SFFastStart" }
         # This is the interactive play window explicitly requested with -Mode Play.
         Start-Process -FilePath $editor -ArgumentList $options -WorkingDirectory $projectDir -WindowStyle Normal
     } elseif ($Mode -eq 'Package') {

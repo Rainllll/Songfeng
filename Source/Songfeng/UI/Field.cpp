@@ -5,6 +5,18 @@ namespace Pine
     void Pass::MapUI(Pen& D,bool Numbers)const
     {
         using namespace UI;
+        if(Twin()&&!Fighting&&!Casting&&!Compare&&SiteMenu<0&&Selected<0&&End==Playing){
+            const auto& Wave=Waves[CurrentWave()];
+            for(int Entry=0;Entry<2;++Entry){
+                const P Q=D.Project(At(Locate(305.,Entry),28.))+P(0,-77.);
+                if(Q.X<69||Q.X>D.W-69||Q.Y<113||Q.Y>D.H-165)continue;
+                const Col Hue=C(RouteColors[Entry]);
+                D.Face({Q.X-59,Q.Y-18,118,36},C(0x193F40),Ink,Hue,9,1.5);
+                D.Polygon({Q+P(-7,18),Q+P(7,18),Q+P(0,25)},Hue);
+                D.Text(Bridges[Entry],Q.X-27,Q.Y,17,Hue);
+                D.Text(TEXT("× ")+N(Wave.Arrivals[Entry]),Q.X+23,Q.Y,18,Ivory);
+            }
+        }
         for(int i=0;i<Towers.Num();i++){
             const Tower& A=Towers[i];
             P Foot=D.Project(At(Sites[i],23));
@@ -39,7 +51,7 @@ namespace Pine
             if(A.Kind==3)continue;
             double Width=A.Kind==2?44:32;
             P Anchor=D.Project(At(A.Pos,UnitHeight(A.Kind)+10));
-            if(A.Pos.X<-1000&&A.Pos.Y<-302)Anchor.Y-=5;
+            if(A.Pos.X<-1000&&FMath::Abs(A.Pos.Y-BridgeY(A.Entry))<108.)Anchor.Y-=5;
             auto Overlaps=[&](P Point){
                 for(const auto& R:Used)if(Point.X>R.X-Width*.5-4 && Point.X<R.X+R.W+Width*.5+4
                     && Point.Y>R.Y-8 && Point.Y<R.Y+R.H+8)return true;
@@ -130,7 +142,7 @@ namespace Pine
             const Col Accent=Won?Gold:Coral;
             D.Panel({X-199,26,398,59},Wash,14);
             Shield(D,P(X-162,55),19,Accent);
-            D.Left(Won?TEXT("守住松风关"):TEXT("城门失守"),X-130,55,23,Accent);
+            D.Left(Won?FString(TEXT("守住"))+ChapterName():FString(TEXT("城门失守")),X-130,55,23,Accent);
             D.Box(X+18,41,1,29,Line);
             D.Text(TEXT("击败  ")+N(Kills),X+105,55,21,Ivory);
             ImpactReadout(D);
@@ -167,8 +179,19 @@ namespace Pine
         if(Fighting){
             D.Left(Hold?TEXT("战术暂停"):TEXT("交战中"),X-168,39,17,PhaseColor);
             D.Left(TEXT("剩余  ")+N(Targets()-Done)+TEXT(" / ")+N(Targets()),X-168,67,17,Sub);
-            D.Progress({X-22,50,286,9},double(Done)/Targets(),PhaseColor);
-            D.Dot({X-22+286.*Spawned/Targets(),54.5},6.,Gold,4);
+            const double LineY=Twin()?63.:50.;
+            if(Twin()){
+                for(int Entry=0;Entry<2;++Entry){
+                    const int Left=Wave.Arrivals[Entry]-Notes.Stopped[Entry]-Notes.Breaches[Entry];
+                    const Col Hue=C(RouteColors[Entry]);
+                    const double AtX=X-20+Entry*148.;
+                    Knot(D,{AtX+5,39},4.8,Left?Hue:Dim);
+                    D.Left(FString(Bridges[Entry])+TEXT("   ")+N(Left)+TEXT(" / ")+N(Wave.Arrivals[Entry]),
+                           AtX+20,39,17,Left?Hue:Dim);
+                }
+            }
+            D.Progress({X-22,LineY,286,9},double(Done)/Targets(),PhaseColor);
+            D.Dot({X-22+286.*Spawned/Targets(),LineY+4.5},6.,Gold,4);
         }else{
             EnemyRoster(D);
         }
@@ -187,7 +210,7 @@ namespace Pine
             const double Start=X-392;
             Card(D,{Start,103,520,44});
             double Rate=GiantUnit->HP/GiantUnit->MaxHP;
-            D.Left(GiantUnit->Angry?TEXT("巨像 · 狂暴"):TEXT("山岭巨像"),Start+24,125,19,GiantUnit->Angry?Coral:Gold);
+            D.Left(GiantUnit->Angry?TEXT("巨像 · 狂暴"):Twin()?TEXT("踏雪巨像"):TEXT("山岭巨像"),Start+24,125,19,GiantUnit->Angry?Coral:Gold);
             D.Progress({Start+145,119,236,12},Rate,GiantUnit->Angry?Coral:C(0xFFA056));
             D.Box(Start+145+236*RageThreshold,115,3,20,Ivory);
             if(GiantUnit->Slow>0){
@@ -212,7 +235,8 @@ namespace Pine
             else if(Selected<0&&Hover<0){
                 if(Round==0){
                     bool Built=Towers.ContainsByPredicate([](const Tower& A){return A.Kind>=0;});
-                    if(!Built)D.Banner(TEXT("点击路边的 ＋ 选择塔楼    ·    弯道能覆盖更长的路段"),Ivory,HintY,554);
+                    if(Twin()&&!Built)D.Banner(Wave.Tip,Ivory,HintY,601);
+                    else if(!Built)D.Banner(TEXT("点击路边的 ＋ 选择塔楼    ·    弯道能覆盖更长的路段"),Ivory,HintY,554);
                     else D.Banner(TEXT("点塔可升级    ·    按空格开始第一波"),Ivory,HintY,403);
                 }else D.Banner(Wave.Tip,Ivory,HintY,633);
             }

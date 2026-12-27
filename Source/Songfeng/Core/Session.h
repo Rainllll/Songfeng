@@ -9,6 +9,8 @@ enum class EPrompt {NewGame,Retreat,Retry,Exit};
 struct FPassSession
 {
     Pine::Pass Game;
+    Pine::Rules Atlas[Pine::ChapterCount];
+    void SelectChapter(APassTable& Table,int Index);
     EViewPage Page=EViewPage::Title,ReturnTo=EViewPage::Title,BeforeQuestion=EViewPage::Title;
     EPrompt Prompt=EPrompt::NewGame;
     Pine::Plan Saved;
@@ -45,8 +47,10 @@ struct FPassSession
     bool FailedCheck=false,ArtRefresh=true,TitleDirty=true,RecordedChoice=false;
     bool RecordTest=false,WasActive=true,AutoPause=false;
     Pine::P TestPointer{558,495},DemoFrom{0,0},DemoTo{0,0};
+    bool CampaignTest()const{return Test>=19&&Test<=23;}
+    void CheckCampaign(APassTable& Table);
     bool FieldTest()const{return Test>=16&&Test<=18;}
-    bool TestInput()const{return Test==3||Test==12||Test==13||Test==14||Test==15||FieldTest();}
+    bool TestInput()const{return Test==3||Test==12||Test==13||Test==14||Test==15||FieldTest()||Test==19;}
     void Walkthrough(APassTable& Table);
     void CursorDemo(Pine::Pen& D)const;
     double Zoom=1,TargetZoom=1;

@@ -3,7 +3,7 @@
 param(
     [string]$Build = (Join-Path $PSScriptRoot '..\Saved\StagedBuilds\Windows'),
     [string]$Output = (Join-Path $PSScriptRoot '..\Saved\LocalQA'),
-    [int[]]$Cases = @(0,3,12,4,14,15,16,17,18,6,7,2,9,10,13,1),
+    [int[]]$Cases = @(0,3,12,4,14,15,16,17,18,19,20,23,6,7,21,22,2,9,10,13,1),
     [int]$Width = 1280,
     [int]$Height = 720,
     [int]$ExpectedQuality = -1,
@@ -37,10 +37,10 @@ if (!(Test-Path -LiteralPath $exe -PathType Leaf)) {throw "Missing $exe"}
 $Output = (Resolve-Path -LiteralPath $Output).Path
 $summary = @()
 foreach ($case in $Cases) {
-    if ($case -notin 0,1,2,3,4,6,7,9,10,12,13,14,15,16,17,18) {throw "No case $case"}
+    if ($case -notin 0,1,2,3,4,6,7,9,10,12,13,14,15,16,17,18,19,20,21,22,23) {throw "No case $case"}
     $id = $case
     $name = 'Case' + $case
-    $folder = if ($id -in 6,7) { 'SavedPair' } else { $name }
+    $folder = if ($id -in 6,7,21,22) { 'SavedPair' } else { $name }
     $dir = Join-Path $Output $folder
     [void][IO.Directory]::CreateDirectory($dir)
     $options = '-UserDir="' + $dir + '" -NoSplash -NoCrashDialog -NoAnalytics'
@@ -51,7 +51,8 @@ foreach ($case in $Cases) {
         # runs on wall time and silences the signal after counting frames.
         if (!($Audio -and $case -eq 15)) { $options += ' -benchmark -fps=30' }
     }
-    if ($case -in 6,7) { $options += ' -SFSaveTest' }
+    if ($case -in 6,7,21,22) { $options += ' -SFSaveTest' }
+    if ($case -in 20,23) { $options += ' -SFChapter=2' }
     if ($case -eq 6) { $options += ' -SFQuality=1' }
     if ($case -eq 7) {
         if ($Cases -contains 6) { $options += ' -SFCheckQuality=1' }
@@ -97,6 +98,18 @@ foreach ($case in $Cases) {
             'preview','impact','assist','frost','mixed','benefit'
         } else {
             'empty','build','changed','original','replacement','restore'
+        }
+        foreach ($scene in $expected) {
+            if ($shots.Name -notcontains ($tag + $scene + '.png')) { $valid = $false }
+        }
+    }
+    if ($case -in 19,20,21,22,23) {
+        $expected = switch ($case) {
+            19 { 'select','winter','board','routes','roster','crossfire','resume' }
+            20 { 'fork','flank','rush','giant','bossintel','won','field','best' }
+            21 { 'legacy','both' }
+            22 { 'restored','advance','continued' }
+            23 { 'lost','retrymap','retry' }
         }
         foreach ($scene in $expected) {
             if ($shots.Name -notcontains ($tag + $scene + '.png')) { $valid = $false }

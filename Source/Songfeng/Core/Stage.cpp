@@ -206,7 +206,7 @@ void FPassSession::Setup(APassTable& Table)
     Shots=FParse::Param(Args,TEXT("SFShots"));
     Film=FParse::Param(Args,TEXT("SFFilm"))&&(Test==1||Test==0||Test==9||Test==13||Test==14);
     FParse::Value(Args,TEXT("SFStyle="),Policy);
-    RecordTest=(Test==6||Test==7)&&FParse::Param(Args,TEXT("SFSaveTest"));
+    RecordTest=(Test==6||Test==7||Test==21||Test==22)&&FParse::Param(Args,TEXT("SFSaveTest"));
     Table.Records=NewObject<UPassProfile>(&Table);
     Table.PC=UGameplayStatics::GetPlayerController(&Table,0);
     if(Table.PC){
@@ -214,17 +214,22 @@ void FPassSession::Setup(APassTable& Table)
         Table.PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
         Table.Hero=Cast<APassPawn>(Table.PC->GetPawn());
     }
-    if(!Game.Load()){Page=EViewPage::Error;UE_LOG(LogTemp,Error,TEXT("PINE_DATA invalid"));return;}
+    for(int I=0;I<ChapterCount;++I)if(!Atlas[I].Load(I)){
+        Page=EViewPage::Error;UE_LOG(LogTemp,Error,TEXT("PINE_DATA invalid chapter=%d"),I+1);return;
+    }
     Prepared=true;
     Load(Table);
+    int Initial=Table.Records->LastChapter+1;
+    FParse::Value(Args,TEXT("SFChapter="),Initial);
+    SelectChapter(Table,Initial>=1&&Initial<=ChapterCount?Initial-1:0);
     for(int I=0;I<3;++I)Table.Records->Level(I)=FMath::Clamp(Table.Records->Level(I),0,100);
     if(Test>=0)FParse::Value(Args,TEXT("SFQuality="),Table.Records->Picture);
     ApplyPicture(Table);
-    if(Test==1||Test==2||Test==4||Test==6||Test==9||Test==14||FieldTest()||(Test<0&&FParse::Param(Args,TEXT("SFFastStart")))){
+    if(Test==1||Test==2||Test==4||Test==6||Test==9||Test==14||FieldTest()||Test==20||Test==23||(Test<0&&FParse::Param(Args,TEXT("SFFastStart")))){
         Start(Table,Test<0&&HasSave);
     }else Home(Table);
     OpenAudio(Table);
-    UE_LOG(LogTemp,Display,TEXT("PINE_READY test=%d save=%d style=%d maps=1 waves=%d"),Test,int(HasSave),Policy,Game.Waves.Num());
+    UE_LOG(LogTemp,Display,TEXT("PINE_READY test=%d save=%d style=%d maps=%d chapter=%d waves=%d"),Test,int(HasSave),Policy,ChapterCount,Game.Chapter+1,Game.Waves.Num());
 }
 void FPassSession::Load(APassTable& Table)
 {
@@ -234,10 +239,19 @@ void FPassSession::Load(APassTable& Table)
         auto* Profile=Cast<UPassProfile>(UGameplayStatics::LoadGameFromSlot(Slot,0));
         if(Profile&&Profile->Format==1){
             Table.Records=Profile;
-            HasSave=Saved.Decode(Profile->Checkpoint,Game);
-            if(!HasSave&&Profile->Checkpoint.Num())SaveAlert=Time+5;
+            if(Profile->LastChapter<0||Profile->LastChapter>=ChapterCount)Profile->LastChapter=0;
         }
     }
+}
+void FPassSession::SelectChapter(APassTable& Table,int Index)
+{
+    check(Index>=0&&Index<ChapterCount);
+    static_cast<Rules&>(Game)=Atlas[Index];
+    const auto& Encoded=Table.Records->PlanFor(Index);
+    Saved=Plan{};
+    HasSave=Saved.Decode(Encoded,Game);
+    if(!HasSave&&!Encoded.IsEmpty())SaveAlert=Time+5;
+    ArtRefresh=true;
 }
 void FPassSession::ApplyPicture(APassTable& Table)
 {
@@ -273,6 +287,10 @@ void FPassSession::Render(APassTable& Table)
     Camera Cam;Cam.Width=3490/Zoom;Cam.Pitch=52.-(Zoom-1.)*6.;Cam.Yaw=-84.5;
     Cam.Center=V(-10,-117,25)+At(ViewOffset);Cam.Fov=23.;
     Cam.Bloom=.43;Cam.Light=3.98;Cam.Bounce=2.06;Cam.Key=0xFFE6BF;Cam.Ambient=0xB7D6FF;
+    if(Board.Twin()){
+        Cam.Bloom=.32;Cam.Light=3.54;Cam.Bounce=2.12;
+        Cam.Key=0xFFEECE;Cam.Ambient=0x95C6FF;
+    }
     if(ArtRefresh){
         Layer Base; Game.Scenery(Base);Push(Table,Base,0);
         Lighting(Table,Cam);ArtRefresh=false;
@@ -287,6 +305,10 @@ void FPassSession::Render(APassTable& Table)
         Cam.Width=2830;Cam.Pitch=36+1.8*cos(Time*.116);Cam.Yaw=-71+4.7*sin(Time*.119);
         Cam.Center=V(311+80*sin(Time*.183),36,113);
         Cam.Fov=27;Cam.Bloom=.40;
+        if(Board.Twin()){
+            Cam.Center=V(103+94*sin(Time*.149),-91,73);
+            Cam.Width=3240;Cam.Pitch+=6;Cam.Yaw-=7;Cam.Bloom=.3;
+        }
     }
     if(Test==9)FallCamera(Cam);
     const double W=Cam.Width*FMath::Max(1.,Aspect*9./16.);

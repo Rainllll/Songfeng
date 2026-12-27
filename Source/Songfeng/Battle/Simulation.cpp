@@ -14,13 +14,13 @@ namespace Pine
         for(const auto& A:Army)if(A.Kind==3 && A.HP>0)return &A;
         return nullptr;
     }
-    void Pass::Spawn(int Kind)
+    void Pass::Spawn(int Kind,int Entry)
     {
         Mob A;
-        A.Tag=++Tag;A.Kind=Kind;
+        A.Tag=++Tag;A.Kind=Kind;A.Entry=Entry;
         A.HP=A.MaxHP=Troops[Kind].Health*Waves[CurrentWave()].Scale;
         A.Lane=Kind==3?0:((Tag%3)-1)*22.;
-        A.Pos=Locate(0)+P(0,A.Lane);
+        A.Pos=Locate(0,Entry)+P(0,A.Lane);
         Army.Add(A);
         if(Kind==3&&!Preview){
             Exclaim(TEXT("巨像现身    拦住它，别让它抵达城门"),2.25,0xFFBA6D);
@@ -55,7 +55,7 @@ namespace Pine
     void Pass::Drop(int Id)
     {
         const Mob& A=Army[Id];int Gold=Troops[A.Kind].Reward;
-        Coins+=Gold;Credit+=Gold;Kills++;Down[A.Kind]++;
+        Coins+=Gold;Credit+=Gold;Kills++;Down[A.Kind]++;Notes.Stopped[A.Entry]++;
         if(!Dry){
             Fallen.Emplace(A);
             // Reward and targeting change in this very tick, independently of the visual.
@@ -64,7 +64,7 @@ namespace Pine
             Label(A.Pos,TEXT("+")+N(Gold),C(0xFFE172),H+18,A.Kind==3?26:17,.79);
         }
         if(A.Kind==3){
-            Notes.BossFall=Elapsed;Notes.BossProgress=FMath::Clamp(A.Dist/Len,0.,1.);
+            Notes.BossFall=Elapsed;Notes.BossProgress=FMath::Clamp(A.Dist/RouteLength(A.Entry),0.,1.);
             Cue(Chime);Exclaim(TEXT("巨像已倒下"),1.65,0x80FFE3);
         }
         Army.RemoveAtSwap(Id,1,EAllowShrinking::No);
@@ -129,7 +129,7 @@ namespace Pine
             ++A.Wave.BossShots;
         }
         const double Flight=A.Kind==0?.11:A.Kind==1?.36:.18;
-        const P Goal=Locate(TargetUnit.Dist+Flight*TargetUnit.Pace(*this))+
+        const P Goal=Locate(TargetUnit.Dist+Flight*TargetUnit.Pace(*this),TargetUnit.Entry)+
             P(-TargetUnit.Direction.Y,TargetUnit.Direction.X)*TargetUnit.Lane;
         double Force=Attack(Id)*Factor;
         if(A.Kind==0){
@@ -144,13 +144,13 @@ namespace Pine
         auto& A=Towers[Id];if(A.Kind<0)return;
         A.Reload-=Dt;A.Flash-=Dt;A.Tracking=-1;
         double R2=FMath::Square(Reach(Id));
-        int Wanted=-1;double Highest=-1;
+        int Wanted=-1;double Highest=-DBL_MAX;
         for(int k=0;k<Army.Num();k++){
             const auto& Target=Army[k];
             if((Target.Pos-Sites[Id]).SizeSquared()>R2||Target.HP<=0)continue;
             // Homing bolts reserve their damage so a second bow can switch targets.
             if(A.Kind==0&&Target.HP<=Target.Reserve)continue;
-            double RankValue=Target.Dist;
+            double RankValue=LeadOf(Target);
             if(A.Focus==Heavy)RankValue+=Target.MaxHP*Len/30.;
             if(A.Focus==Swift)RankValue+=Troops[Target.Kind].Speed*Len/25.;
             if(A.Focus==Cluster){
@@ -162,7 +162,7 @@ namespace Pine
         if(Wanted<0)return;
         const Mob& Enemy=Army[Wanted];A.Tracking=Enemy.Tag;
         const double Lead=A.Kind==1?.36:.1;
-        P Desired=(Locate(Enemy.Dist+Lead*Enemy.Pace(*this))-Sites[Id]).GetSafeNormal();
+        P Desired=(Locate(Enemy.Dist+Lead*Enemy.Pace(*this),Enemy.Entry)-Sites[Id]).GetSafeNormal();
         P Smoothed=FMath::Lerp(A.Aim,Desired,.36).GetSafeNormal();
         A.Aim=A.Reload<=0||Smoothed.IsNearlyZero()?Desired:Smoothed;
         if(A.Reload>0)return;
@@ -173,8 +173,8 @@ namespace Pine
             for(int k=0;k<Army.Num();k++){
                 const auto& M=Army[k];
                 if(k==Wanted || M.HP<=M.Reserve || (M.Pos-Sites[Id]).SizeSquared()>R2)continue;
-                if(Spare[0]<0||M.Dist>Army[Spare[0]].Dist){Spare[1]=Spare[0];Spare[0]=k;}
-                else if(Spare[1]<0||M.Dist>Army[Spare[1]].Dist)Spare[1]=k;
+                if(Spare[0]<0||LeadOf(M)>LeadOf(Army[Spare[0]])){Spare[1]=Spare[0];Spare[0]=k;}
+                else if(Spare[1]<0||LeadOf(M)>LeadOf(Army[Spare[1]]))Spare[1]=k;
             }
             for(int k:Spare)if(k>=0)FireAt(Id,k,.65);
         }
@@ -185,7 +185,7 @@ namespace Pine
         Elapsed+=Dt;
         CD=FMath::Max(0.,CD-Dt);
         const int Entering=Waves[Round].Advance(Spawned,Next,Dt);
-        if(Entering>=0)Spawn(Entering);
+        if(Entering>=0)Spawn(Entering,Waves[Round].Entry(Spawned-1));
         for(int i=Patches.Num()-1;i>=0;i--){
             auto& Spot=Patches[i];Spot.Timer-=Dt;Spot.Left-=Dt;
             if(Spot.Timer<=0){
@@ -209,9 +209,10 @@ namespace Pine
                 const double Pace=A.Kind==3?107.:A.Kind==1?53.:68.;
                 if(int(Previously/Pace)!=int(A.Dist/Pace))CueAt(A.Kind==3?GiantStep:Step,A.Pos);
             }
-            A.Direction=PathDirection(A.Dist);
-            A.Pos=Locate(A.Dist)+P(-A.Direction.Y,A.Direction.X)*A.Lane;
-            if(A.Dist>=Len){
+            A.Direction=PathDirection(A.Dist,A.Entry);
+            A.Pos=Locate(A.Dist,A.Entry)+P(-A.Direction.Y,A.Direction.X)*A.Lane;
+            if(A.Dist>=RouteLength(A.Entry)){
+                Notes.LastEntry=A.Entry;++Notes.Breaches[A.Entry];
                 LostKind=A.Kind;int Loss=Troops[A.Kind].Loss;
                 Notes.LastHP=A.HP;Notes.LastMax=A.MaxHP;
                 Notes.Absorbed=FMath::Min(Lives,Loss);
@@ -264,8 +265,8 @@ namespace Pine
         T+=Dt;StepEffects(Dt);
         if(Preview){
             for(int j=0;j<Army.Num();j++){
-                Mob& A=Army[j];A.Dist=FMath::Fmod(A.Dist+Dt*68,Len);
-                A.Direction=PathDirection(A.Dist);A.Pos=Locate(A.Dist);
+                Mob& A=Army[j];A.Dist=FMath::Fmod(A.Dist+Dt*68,RouteLength(A.Entry));
+                A.Direction=PathDirection(A.Dist,A.Entry);A.Pos=Locate(A.Dist,A.Entry);
             }
             for(int i=0;i<Towers.Num();i++)Towers[i].Aim=(Locate(FMath::Fmod(T*155+i*592,Len))-Sites[i]).GetSafeNormal();
             return;

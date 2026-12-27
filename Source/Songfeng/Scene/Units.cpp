@@ -11,8 +11,8 @@ namespace Pine
         auto& M=L.Solid;
         P GroundPos=Unit.Pos;
         V F=At(Unit.Direction), S=Up3^F;
-        V O=At(GroundPos,7+17*FMath::Clamp(1.-FMath::Abs(GroundPos.X+1192)/172.,0.,1.)*(GroundPos.Y<-302));
-        const Motion::Rig Pose(Fall,F);
+        V O=At(GroundPos,7+17*FMath::Clamp(1.-FMath::Abs(GroundPos.X+1192)/172.,0.,1.)*(FMath::Abs(GroundPos.Y-BridgeY(Unit.Entry))<108.));
+        const Motion::Rig Pose(Fall,F,BridgeY(Unit.Entry));
         double Cycle=Unit.Dist*.087;
         auto Q=[&](double X,double Y,double Z){return O+(F*X+S*Y+Up3*Z)*Scale;};
         Col Iron=C(0x382C40),Bronze=C(0xEC9B3E),Shield=C(0xB42C2D),Cloth=K==1?C(0x862882):C(0xD8412D);
@@ -25,7 +25,7 @@ namespace Pine
             const Col Hit=C(Fall->Frost()?0xC3F9FF:0xFFDBA2);
             Iron=Mix(Iron,Hit,Flash*.73f);
             Cloth=Mix(Cloth,Hit,Flash*.82f);
-        }else L.Veil.Contact(GroundPos,Motion::Deck(GroundPos)+1.61,45*Scale,C(0x2F1C23),.62);
+        }else L.Veil.Contact(GroundPos,Motion::Deck(GroundPos,Pose.Bridge)+1.61,45*Scale,C(0x2F1C23),.62);
         FinishScope Surface(M,Coat::Iron);
         const Col Dark=C(0x241F30),Red=Unit.Slow>0?C(0x9CE9FF):C(0xEF3D28);
         const Col Edge=Mix(Cloth,C(0xFFC576),.16f);

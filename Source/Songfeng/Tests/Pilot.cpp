@@ -71,7 +71,7 @@ void FPassSession::Trial(APassTable& Table,double Dt)
         ProbeStamp=Now;
     }
     if(TestTime>230){Finish(false);return;}
-    if(Test==8){Finish(Tests::Benchmark(Game));return;}
+    if(Test==8){Finish(Tests::Benchmark(Atlas[0]));return;}
     if(Test==9){CheckFall();return;}
     if(Test==10||Test==11){PictureTest(Table);return;}
     if(Test==3){CheckInput(Table);return;}
@@ -80,6 +80,7 @@ void FPassSession::Trial(APassTable& Table,double Dt)
     if(Test==14){CheckLevels(Table);return;}
     if(Test==15){CheckSound(Table);return;}
     if(FieldTest()){CheckField(Table);return;}
+    if(CampaignTest()){CheckCampaign(Table);return;}
     if(Test==0){
         if(Film){
             Record();
@@ -122,7 +123,7 @@ void FPassSession::Trial(APassTable& Table,double Dt)
         if(Test==2&&Game.End==Defeat){
             Verification=Game.Opening.Encode(Game);Ctrl.Press(EKeys::Enter);Phase=9;return;
         }
-        Finish(Game.End==Victory&&Game.Round==WaveCount&&Game.Kills>0&&Table.Records->Wins>0&&!HasSave&&Test==1&&(!Film||FilmFrame==900));
+        Finish(Game.End==Victory&&Game.Round==WaveCount&&Game.Kills>0&&Table.Records->WinsFor(Game.Chapter)>0&&!HasSave&&Test==1&&(!Film||FilmFrame==900));
         return;
     }
     if(Test==2&&Phase==9){

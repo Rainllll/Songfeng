@@ -14,16 +14,15 @@ void FPassSession::Commit(APassTable& Table)
 {
     if(!Game.Store||Game.Preview)return;
     Game.Store=false;
+    auto& User=*Table.Records;
+    User.LastChapter=Game.Chapter;
     if(Game.End==Victory){
         HasSave=false;
-        Table.Records->Checkpoint.Reset();
-        Table.Records->Wins++;
-        Table.Records->Stars=FMath::Max(Table.Records->Stars,Game.Rating());
-        NewBest=Game.Score()>Table.Records->Best;
-        Table.Records->Best=FMath::Max(Table.Records->Best,Game.Score());
+        NewBest=Game.Score()>User.BestFor(Game.Chapter);
+        User.Won(Game.Chapter,Game.Score(),Game.Rating());
     }else{
         Saved=Game.Fighting||Game.End==Defeat?Game.Opening:static_cast<const Plan&>(Game);
-        Table.Records->Checkpoint=Saved.Encode(Game);
+        User.PlanFor(Game.Chapter)=Saved.Encode(Game);
         HasSave=true;
     }
     Save(Table);
@@ -52,7 +51,7 @@ void FPassSession::Start(APassTable& Table,bool Resume)
     ResetCamera();Game.Init();
     if(Resume&&HasSave)Game.ResetBoard(Saved);
     Game.Store=true;NewBest=false;Settled=false;FinishAt=-1;
-    Game.Best=Table.Records->Best;OpenedAt=Time;
+    Game.Best=Table.Records->BestFor(Game.Chapter);OpenedAt=Time;
     Game.Cue(Place);Change(EViewPage::Board);Commit(Table);
 }
 void FPassSession::Home(APassTable& Table)
@@ -236,11 +235,18 @@ void FPassSession::Command(APassTable& Table)
         if(Id>=Action::GuideTower&&Id<Action::GuideTower+3){ReaderTower=Id-Action::GuideTower;Table.PlayCue(Touch);return;}
         if(Help||Esc||Ctrl.Right||Ctrl.Accept()||Id==110){Change(ReturnTo);Table.PlayCue(Touch);}
         return;
-    case EViewPage::Title:
+    case EViewPage::Title:{
+        const int Pick=Id>=Action::Chapter&&Id<Action::Chapter+ChapterCount?Id-Action::Chapter:Ctrl.Number()-1;
+        if(Pick>=0&&Pick<ChapterCount){
+            if(Pick!=Game.Chapter){SelectChapter(Table,Pick);Home(Table);Table.PlayCue(Touch);}
+            NavId=-1;
+            return;
+        }
         if(Esc||Id==115||Ctrl.Tap(EKeys::Q)){Ask(EPrompt::Exit);return;}
         if(Id==112||DefaultAction){Start(Table,HasSave);return;}
         if(Id==113||Ctrl.Tap(EKeys::R)){if(HasSave)Ask(EPrompt::NewGame);else Start(Table,false);}
         return;
+    }
     case EViewPage::Board:
         if(Game.End!=Playing)return;
         if(Esc&&Game.Cancel(Ctrl.Over)){RetrySite=-1;Table.PlayCue(Touch);return;}
@@ -282,8 +288,12 @@ void FPassSession::Command(APassTable& Table)
             ReviewSite=Game.End==Defeat&&Lesson.Useful()?Lesson.Site:Standout(Game);
             SeeField(Game.End==Defeat&&Lesson.Useful());Table.PlayCue(Touch);return;
         }
+        if(Id==113&&Game.End==Victory){Start(Table,false);return;}
         if(DefaultAction||Ctrl.Tap(EKeys::R)||Id==112){
-            if(Game.End==Defeat)Retry(Table);else Start(Table,false);
+            if(Game.End==Defeat)Retry(Table);
+            else if(Game.Chapter+1<ChapterCount&&!Ctrl.Tap(EKeys::R)){
+                SelectChapter(Table,Game.Chapter+1);Start(Table,HasSave);
+            }else Start(Table,false);
         }
         return;
     default:break;
@@ -293,7 +303,7 @@ void FPassSession::Command(APassTable& Table)
 void FPassSession::Frame(APassTable& Table,double Dt)
 {
     using namespace Pine;
-    if(Test==9||Test==13||Test==14||FieldTest())Dt=1./30.;
+    if(Test==9||Test==13||Test==14||FieldTest()||CampaignTest())Dt=1./30.;
     if(Test==10||Test==11)Dt=1./60.;
     Time+=Dt;PageAge+=Dt;
     ReadControls(Table);

@@ -10,12 +10,12 @@ namespace Pine::Motion
             M.N[j]=Turn.RotateVector(M.N[j]);
         }
     }
-    double Section::Clearance(const Mesh& M)const
+    double Section::Clearance(const Mesh& M,double Center)const
     {
         double Z=1.e8;
         for(int j=Vertex;j<M.Vertices.Num();++j){
             const V& Point=M.Vertices[j];
-            Z=FMath::Min(Z,Point.Z-Deck(Flat(Point)));
+            Z=FMath::Min(Z,Point.Z-Deck(Flat(Point),Center));
         }
         return Z;
     }
@@ -56,9 +56,9 @@ namespace Pine::Motion
         Light.Pose(L.Light,Pivot,Turn,Travel);
         Sparks.Pose(L.Glow,Pivot,Turn,Travel);
     }
-    void Parts::Rest(Layer& L,double Lift,double Weight)const
+    void Parts::Rest(Layer& L,double Lift,double Weight,double Center)const
     {
-        const double Margin=FMath::Min3(Core.Clearance(L.Solid),Light.Clearance(L.Light),Sparks.Clearance(L.Glow));
+        const double Margin=FMath::Min3(Core.Clearance(L.Solid,Center),Light.Clearance(L.Light,Center),Sparks.Clearance(L.Glow,Center));
         if(Margin>1.e7)return;
         const double Height=Lift+(1.3-Margin)*(Margin<1.3?1.:Weight);
         Core.Raise(L.Solid,Height);Light.Raise(L.Light,Height);Sparks.Raise(L.Glow,Height);
@@ -72,8 +72,8 @@ namespace Pine::Motion
         Light.Retire(L.Light,U,Fall.Frost(),Drift);
         Sparks.Retire(L.Glow,U,Fall.Frost(),Drift);
     }
-    Rig::Rig(const Collapse* Data,V Forward)
-        :Fall(Data),Front(Forward),Side(Up3^Forward),Heading(Front)
+    Rig::Rig(const Collapse* Data,V Forward,double Center)
+        :Fall(Data),Front(Forward),Side(Up3^Forward),Heading(Front),Bridge(Center)
     {
         if(!Fall)return;
         Heading=At(Fall->Heading);
@@ -132,7 +132,7 @@ namespace Pine::Motion
             const double Bounce=Unit(FallTime/(Kind>=2?.16:.122));
             Lift=(Kind==3?9.:Kind==2?3.:5.)*4.*Bounce*(1.-Bounce);
         }
-        Part.Rest(L,Lift,Ease(U/.42));
+        Part.Rest(L,Lift,Ease(U/.42),Bridge);
         Part.Retire(L,*Fall);
     }
     void Rig::LetGo(Layer& L,const Parts& Part,Gear Item,V Pivot,V Axis)const
@@ -152,9 +152,9 @@ namespace Pine::Motion
         const double Twist=(Shield?Tau:Hammer?.71:1.09+Scatter)*Hand*(1.-FMath::Square(1.-U0));
         Turn=FQuat(Side,Wobble*.16)*FQuat(Up3,Twist)*Turn;
         const double Launch=Hammer?16.:Shield?48.:39.;
-        const double Z=Launch*4.*U0*(1.-U0)-(Pivot.Z-Deck(Flat(Pivot)))*U0*U0;
+        const double Z=Launch*4.*U0*(1.-U0)-(Pivot.Z-Deck(Flat(Pivot),Bridge))*U0*U0;
         Part.Pose(L,Pivot,Turn,Drift*(U0+.14*After)+Up3*Z);
-        Part.Rest(L,Wobble*(Shield?8.:4.),Ease((U0-.78)/.22));
+        Part.Rest(L,Wobble*(Shield?8.:4.),Ease((U0-.78)/.22),Bridge);
         Part.Retire(L,*Fall);
     }
 }

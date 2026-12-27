@@ -35,14 +35,14 @@ namespace Pine
             for(int j=0;j<5;j++){
                 V Stone=Edge+V(18,44*j-88,150);
                 M.Rounded(Stone,V(19,15,15),3,Silver);
-                M.Rounded(Stone+Up3*14,V(21,17,4),2,Pale);
+                M.Rounded(Stone+Up3*14,V(21,17,4),2,Twin()?C(0xE6F6FF):Pale);
             }
             V FlagBase=Edge+V(-1,45*k,63);
             M.Box(FlagBase,V(2,21,41),Lacquer);
             M.Box(FlagBase-AxisE*2,V(1,11,11),Gold,FRotator(0,0,45));
             for(int h:{-1,1})M.Box(FlagBase+AxisS*h*18,V(3,1.7,40),Gold);
             M.Bar(FlagBase+V(0,26,42),FlagBase+V(0,-26,42),3.5,Gold);
-            Watch(L,Edge+V(164,27*k,105),.87);
+            Watch(L,Edge+V(164,27*k,105),.87,Twin());
             Lamp(L,O+V(-18,83*k,141),1.28);
         }
         M.FinishKind=Coat::Wood;
@@ -84,12 +84,12 @@ namespace Pine
             M.Bar(O+V(22,k*126,206),O+V(22,k*146,266),6,Lacquer);
             M.Bar(O+V(22,k*126,241),O+V(2,k*126,268),5,Gold);
         }
-        Roof(M,O+V(101,0,280),129,174,103);
+        Roof(M,O+V(101,0,280),129,174,103,Twin()?C(0x7598AD):Decor::Tile,Twin());
         M.Cylinder(O+V(101,0,371),4,113,Timber);
         M.Jewel(O+V(101,0,492),8,15,0,Gold,Lacquer);
         for(int j:{-1,1}){
             M.Box(O+V(238,318*j,48),V(70,75,48),Wall);
-            Roof(M,O+V(238,318*j,94),93,96,58);
+            Roof(M,O+V(238,318*j,94),93,96,58,Twin()?C(0x7598AD):Decor::Tile,Twin());
         }
     }
     void Garden::Landscape::Footings()
@@ -131,10 +131,13 @@ namespace Pine
     }
     void Garden::Landscape::Build()
     {
-        Vegetation();
+        if(Board.Twin())WinterWoods();else Vegetation();
         Stream();
-        MountainPath();
-        Crossing();
+        for(int Entry=0;Entry<Board.Routes();++Entry){
+            MountainPath(Entry);
+            Crossing(Entry);
+        }
+        if(Board.Twin())Junction();
         Footings();
         Meadow();
     }
@@ -144,23 +147,26 @@ namespace Pine
         Garden::Landscape Hills(*this,Out);
         Hills.Build();
         Fortress(Out);
-        V Start=At(Road[0]);
         FinishScope Surface(M,Coat::Wood);
-        for(int i:{-1,1}){
-            V O=Start+AxisS*124*i;
-            M.Cone(O,O+Up3*27,29,25,Slate,8);
-            M.Lathe(O+Up3*22,O+Up3*165,18,14,Decor::Lacquer);
-            for(int j:{26,108,138})M.Cylinder(O+Up3*j,20,7,Decor::Gold,12);
-            M.Bar(O+Up3*117,O+Up3*160+AxisS*i*45,7,Rust);
-            M.Bar(O+Up3*117,O+Up3*160-AxisS*i*45,7,Rust);
-            Decor::Lamp(Out,O-AxisS*i*25+Up3*106,1.12);
+        for(int Entry=0;Entry<Routes();++Entry){
+            const V Start=At(Locate(0.,Entry));
+            for(int i:{-1,1}){
+                V O=Start+AxisS*124*i;
+                M.Cone(O,O+Up3*27,29,25,Slate,8);
+                M.Lathe(O+Up3*22,O+Up3*165,18,14,Decor::Lacquer);
+                for(int j:{26,108,138})M.Cylinder(O+Up3*j,20,7,Decor::Gold,12);
+                M.Bar(O+Up3*117,O+Up3*160+AxisS*i*45,7,Rust);
+                M.Bar(O+Up3*117,O+Up3*160-AxisS*i*45,7,Rust);
+                Decor::Lamp(Out,O-AxisS*i*25+Up3*106,1.12);
+            }
+            M.Bar(Start-AxisS*152+Up3*142,Start+AxisS*152+Up3*142,10,Decor::Lacquer);
+            M.Bar(Start-AxisS*162+Up3*165,Start+AxisS*162+Up3*165,12,Decor::Tile);
+            Decor::Roof(M,Start+Up3*172,47,182,58,Twin()?C(0x7394A8):Decor::Tile,Twin());
+            M.Rounded(Start+V(17,0,148),V(6,43,17),3,Decor::Gold);
+            M.Rounded(Start+V(22,0,148),V(2,39,14),1,Decor::Deep);
+            for(int i:{-1,0,1})M.Box(Start+V(25,i*21,148),V(2,6,6),Decor::Gold,FRotator(0,0,45));
         }
-        M.Bar(Start-AxisS*152+Up3*142,Start+AxisS*152+Up3*142,10,Decor::Lacquer);
-        M.Bar(Start-AxisS*162+Up3*165,Start+AxisS*162+Up3*165,12,Decor::Tile);
-        Decor::Roof(M,Start+Up3*172,47,182,58);
-        M.Rounded(Start+V(17,0,148),V(6,43,17),3,Decor::Gold);
-        M.Rounded(Start+V(22,0,148),V(2,39,14),1,Decor::Deep);
-        for(int i:{-1,0,1})M.Box(Start+V(25,i*21,148),V(2,6,6),Decor::Gold,FRotator(0,0,45));
+        if(Twin())return;
         M.FinishKind=Coat::Stone;
         for(int i=0;i<7;i++){
             V Q(1323+i*37,-799+i*28,-6);

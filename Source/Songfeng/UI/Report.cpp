@@ -26,7 +26,7 @@ namespace
                 if(Lit)Star(D,O-P(0,1),R*.67,Gilt);
             }
         }else Shield(D,{X,Y+52},26,Coral);
-        D.Text(Won?TEXT("松风关大捷"):TEXT("城门失守"),X,Y+111,40,Ivory);
+        D.Text(Won?FString(G.ChapterName())+TEXT("大捷"):FString(TEXT("城门失守")),X,Y+111,40,Ivory);
     }
 
     void DrawTotals(Pen& D,const Pass& G,double Y,double Age)
@@ -55,7 +55,14 @@ namespace
         }
         D.Box(X-480,Y+536,438,1,Line);
         const int Combo=G.Combos-G.Opening.Combos;
-        if(Combo>0){
+        if(G.Twin()){
+            for(int Entry=0;Entry<2;++Entry){
+                const auto& Notes=G.Notes;
+                const double Left=X-478+Entry*228.;
+                D.Left(FString(Bridges[Entry])+TEXT("   ·   本波"),Left,Y+562,17,C(RouteColors[Entry]));
+                D.Left(TEXT("击败 ")+N(Notes.Stopped[Entry])+TEXT("    漏过 ")+N(Notes.Breaches[Entry]),Left,Y+595,18,Notes.Breaches[Entry]?Coral:Ivory);
+            }
+        }else if(Combo>0){
             const int Extra=FMath::RoundToInt(G.Notes.ShatterDamage);
             D.Left(TEXT("本波霜塔协助碎冰 ")+N(Combo)+TEXT(" 次   ·   有效增伤 +")+N(Extra),X-479,Y+565,18,Blue);
             D.Left(TEXT("增伤已计入火炮和陨火，不重复累计。"),X-479,Y+596,16,Dim,false);
@@ -102,7 +109,7 @@ namespace
     {
         Heading(D,X,Y+328,TEXT("本波战绩"),Mint);
         if(G.Notes.BossFall>=0){
-            D.Left(FString::Printf(TEXT("%.1f 秒击败巨像   ·   走完山道 %.0f%%"),G.Notes.BossFall,100.*G.Notes.BossProgress),X,Y+378,21,Gold);
+            D.Left(FString::Printf(TEXT("%.1f 秒击败巨像   ·   走完路线 %.0f%%"),G.Notes.BossFall,100.*G.Notes.BossProgress),X,Y+378,21,Gold);
         }else D.Left(TEXT("城防剩余 ")+N(G.Lives)+TEXT(" 点"),X,Y+378,21,Gold);
         D.Left(G.Lives==G.MaxLives?TEXT("五波无损，城防完好。"):TEXT("守住全部城防即可获得三星。"),X,Y+416,17,Sub,false);
         D.Face({X,Y+454,462,155},C(0x18433F),Ink,C(0x3E7468),12);
@@ -124,7 +131,7 @@ void FPassSession::Report(Pen& D,const UPassProfile& Profile)
     const bool Won=Game.End==Victory;
     Dialog(D,{X-533,Y,1066,746});
     DrawOutcome(D,Game,Y,PageAge,Won);
-    const FString Msg=Won?(NewBest?FString(TEXT("刷新战绩    ")):FString(TEXT("本局得分    ")))+N(Game.Score())+TEXT("      最佳    ")+N(Profile.Best):
+    const FString Msg=Won?(NewBest?FString(TEXT("刷新战绩    ")):FString(TEXT("本局得分    ")))+N(Game.Score())+TEXT("      最佳    ")+N(Profile.BestFor(Game.Chapter)):
         OrderName(Game.CurrentWave())+TEXT("    ·    ")+Game.Waves[Game.CurrentWave()].Title+TEXT("    ·    失守于 ")+FString::Printf(TEXT("%.1f 秒"),Game.Elapsed);
     D.Text(Msg,X,Y+158,20,Won?Gold:Sub);
     DrawTotals(D,Game,Y,PageAge);
@@ -132,6 +139,16 @@ void FPassSession::Report(Pen& D,const UPassProfile& Profile)
     if(Won)DrawVictory(D,Game,X+24,Y);
     else DrawLesson(D,Game,Lesson,Analysis.IsValid(),X+24,Y);
     Rule(D,X-484,Y+634,968);
+    if(Won&&Game.Chapter+1<ChapterCount){
+        IconButton(D,{X-484,Y+657,188,60},111,Glyph::Exit,TEXT("主菜单"));
+        IconButton(D,{X-284,Y+657,202,60},113,Glyph::Redo,TEXT("再守一次"));
+        IconButton(D,{X-70,Y+657,213,60},Action::Review,Glyph::Zoom,TEXT("查看阵地"));
+        const bool SavedNext=!Profile.Frostford.Checkpoint.IsEmpty();
+        IconButton(D,{X+155,Y+657,329,60},112,Glyph::Play,
+            SavedNext?TEXT("继续寒川渡"):TEXT("前往寒川渡"),true,22);
+        Key(D,{X+438,Y+687},TEXT("回车"),56,Gold);
+        return;
+    }
     IconButton(D,{X-484,Y+657,238,60},111,Glyph::Exit,TEXT("返回主菜单"),false,20);
     const double Lift=D.Control({X-231,Y+657,297,60},Action::Review,false,true,Mint);
     Icon(D,Glyph::Zoom,{X-186,Y+687+Lift},14,Mint);

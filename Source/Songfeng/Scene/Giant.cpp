@@ -10,17 +10,17 @@ namespace Pine
         FinishScope Surface(M,Coat::Stone);
         const Col Obsidian=C(0x28283E),Rim=C(0xA26338),Ivory=C(0xFFE2AD);
         V F=At(Unit.Direction),Side=Up3^F;
-        const Motion::Rig Pose(Fall,F);
+        const Motion::Rig Pose(Fall,F,BridgeY(Unit.Entry));
         double Beat=Unit.Dist*.038;
         P Pos=Unit.Pos;
-        V O=At(Pos,7+17*FMath::Clamp(1.-FMath::Abs(Pos.X+1192)/175.,0.,1.)*(Pos.Y<-302));
+        V O=At(Pos,7+17*FMath::Clamp(1.-FMath::Abs(Pos.X+1192)/175.,0.,1.)*(FMath::Abs(Pos.Y-BridgeY(Unit.Entry))<108.));
         auto Q=[&](double x,double y,double z){return O+F*x+Side*y+Up3*z;};
         const double H=139+FMath::Abs(sin(Beat))*8;
         const float Flash=Fall?float(1.-Motion::Ease(Fall->Age/.16)):0.f;
         const Col Stone=Mix(C(0x42344D),C(0xFFD388),Flash*.68f),Gold=C(0xFDB04B);
         const Col Hot=Mix(C(Unit.Angry?0xFF451D:0xFF9750),C(0x341B33),float(Motion::Ease(Pose.U*1.6)));
         const Col Outer=Mix(Unit.Hurt>0?C(0xCB8676):C(Unit.Angry?0x9A3536:0x584967),C(0xFFE1B9),Flash*.82f);
-        if(!Fall)L.Veil.Contact(Pos,Motion::Deck(Pos)+1.61,128,C(0x2C1D33),.69);
+        if(!Fall)L.Veil.Contact(Pos,Motion::Deck(Pos,Pose.Bridge)+1.61,128,C(0x2C1D33),.69);
         {
             const Motion::Parts Piece(L);
             const V Grip=Q(12-sin(Beat)*38,99,H-57);

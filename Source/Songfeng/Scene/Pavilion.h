@@ -23,7 +23,7 @@ namespace Pine::Decor
         L.Veil.Halo(O+V(0,14,14)*S,57*S,C(0xFF791A),.28);
     }
     // Swept ceramic shingles, with distinct shadow gaps and a brass hip ridge.
-    inline void Roof(Mesh& M,V O,double X,double Y,double H,Col Hue=Tile)
+    inline void Roof(Mesh& M,V O,double X,double Y,double H,Col Hue=Tile,bool Snow=false)
     {
         FinishScope Style(M,Coat::Tile);
         const Col Dark=Mix(Hue,Deep,.54f),Trim=Mix(Hue,Jade,.61f);
@@ -47,7 +47,9 @@ namespace Pine::Decor
                 M.Cone(A-F*1.5*T0,A+F*T0,T0*.79,T0*.82,Trim,7);
                 for(int q=0;q<Rows;q++){
                     double f=double(q)/Rows,g=double(q+1)/Rows;
-                    const Col Base=Hue*float(.82+.29*f+.11*(i%2));
+                    const Col Shingle=Hue*float(.82+.29*f+.11*(i%2));
+                    const float Depth=float(FMath::Clamp((f-.08)*2.1+.23*sin(.75*i+side),0.,.96));
+                    const Col Base=Snow?Mix(Shingle,C(0xE3F2FA),Depth):Shingle;
                     const V Lower=Up3*(1.-.5*f)*T0*.42;
                     M.FadeQuad(Pt(f,a)+Lower,Pt(f,b)+Lower,Pt(g,b),Pt(g,a),
                                 Base*1.12f,Base*1.12f,Base,Base);
@@ -72,7 +74,7 @@ namespace Pine::Decor
         M.Cone(O+Up3*H,O+Up3*1.32*H,H*.088,0,Gold,8);
         M.Ellipsoid(O+Up3*H*1.19,V(.069,.069,.078)*H,Gold,8,4);
     }
-    inline void Watch(Layer& L,V O,double S)
+    inline void Watch(Layer& L,V O,double S,bool Snow=false)
     {
         Mesh& M=L.Solid;
         M.Cone(O,O+Up3*84*S,64*S,51*S,Ash,8);
@@ -84,8 +86,8 @@ namespace Pine::Decor
             for(int k:{-1,0,1})L.Light.Box(O+(Up3*154+F*52+R*16*k)*S,V(1,5,13)*S,C(0xFFB440),F.Rotation());
             for(int k:{-1,1})M.Cylinder(O+(Up3*87+F*47+R*47*k)*S,6*S,110*S,Scarlet,6);
         }
-        Roof(M,O+Up3*194*S,89*S,89*S,68*S);
+        Roof(M,O+Up3*194*S,89*S,89*S,68*S,Tile,Snow);
         M.Box(O+Up3*248*S,V(29,29,33)*S,Lacquer);
-        Roof(M,O+Up3*271*S,65*S,65*S,52*S,Jade);
+        Roof(M,O+Up3*271*S,65*S,65*S,52*S,Jade,Snow);
     }
 }

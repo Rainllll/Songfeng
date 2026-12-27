@@ -42,7 +42,7 @@ namespace Pine
         constexpr int Site=40, Purchase=50, Target=60, Redo=33;
         constexpr int Raise=23, SpecialA=34, SpecialB=30, Sell=24, Close=32, Mastery=35, LevelPin=80;
         constexpr int Intel=160, Review=170, ReviewBack=171, FinalView=172, RetryView=173, ReviewSite=180;
-        constexpr int Settings=117, Display=118, Quality=120, BookTab=130, GuideTower=140, Volume=150;
+        constexpr int Settings=117, Display=118, Quality=120, BookTab=130, GuideTower=140, Volume=150, Chapter=190;
     }
     struct Zone {
         Box2 Bounds;

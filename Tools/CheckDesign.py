@@ -1,4 +1,4 @@
-"""Sanity checks for the single authored pass, its economy and data-driven waves. Python 3.10+."""
+"""Sanity checks for both passes, the shared economy and data-driven waves. Python 3.10+."""
 from __future__ import annotations
 from pathlib import Path
 import json
@@ -69,6 +69,10 @@ def validate(data):
             skillCooldown=(2,90), meteorRadius=(100,600), meteorDamage=(50,2000),
             chillSeconds=(.25,5), shatterBonus=(0,2))
     road = points(data, "road")
+    south = points(data, "southRoad") if "southRoad" in data else []
+    if south:
+        require(south[-1] in road[1:-1] and south[0] != road[0], "south road must merge before the gate")
+        require(all(p not in road for p in south[:-1]), "south path already merged")
     pads = points(data, "pads", 10)
     towers = records(data, "towers", 3)
     for t in towers:
@@ -81,6 +85,9 @@ def validate(data):
         require(all(math.dist(p,q) >= 230 for q in pads[:i]), f"overlapping pad {i+1}")
         for t in towers:
             minimum, distance = geometry(p, road, t["range"])
+            if south:
+                alt, span = geometry(p, south, t["range"])
+                minimum, distance = min(minimum, alt), distance + span
             require(minimum >= 183, f"pad {i+1} intrudes on the road")
             require(distance > 0, f"nothing in range of {t['name']} on pad {i+1}")
     enemies = records(data, "enemies", 4)
@@ -96,11 +103,20 @@ def validate(data):
         label(wave,"tip")
         army=label(wave,"units")
         require(len(army) <= 80 and set(army) <= set("0123"), f"invalid army in wave {i+1}")
+        entries = wave.get("entries", "")
+        if south:
+            require(isinstance(entries, str) and len(entries) == len(army) and set(entries) == set("NS"),
+                    f"wave {i+1} needs one N/S per unit and both bridges")
+        else:
+            require(not entries, f"unexpected bridge markers in wave {i+1}")
         require(army.count("3") == int(i == 4), "exactly one giant belongs in wave 5")
         numbers(wave,gap=(.25,3),scale=(.2,10),bonus=(0,500,True))
         units += army
         potential += sum(enemies[int(k)]["gold"] for k in army) + wave["bonus"]
     require(set(units) == set("0123"), "unused enemy type")
+    if south:
+        path = south + road[road.index(south[-1])+1:]
+        print(f"FROST_DESIGN south={sum(math.dist(a,b) for a,b in zip(path,path[1:]))/100:.1f}m")
     print(f"PINE_DESIGN PASS waves={len(waves)} units={len(units)} pads={len(pads)}"
           f" road={sum(math.dist(a,b) for a,b in zip(road,road[1:]))/100:.1f}m"
           f" available_gold={potential}")
@@ -108,7 +124,15 @@ def validate(data):
 
 if __name__ == "__main__":
     try:
-        source = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "Pass.json"
-        validate(json.loads(source.read_text(encoding="utf-8-sig")))
+        source = ROOT / "Pass.json"
+        base = json.loads(source.read_text(encoding="utf-8-sig"))
+        for source in (list(map(Path, sys.argv[1:])) or [source, ROOT / "Frostford.json"]):
+            spec = json.loads(source.read_text(encoding="utf-8-sig"))
+            if "southRoad" in spec or source.name == "Frostford.json":
+                require(set(spec) == {"version","coins","hearts","road","southRoad","pads","waves"},
+                        "missing chapter data or unexpected override of shared settings")
+                require(spec["version"] != base["version"], "checkpoints require a distinct chapter version")
+                spec = base | spec
+            validate(spec)
     except (KeyError, ValueError, TypeError, OSError) as exc:
         raise SystemExit(f"PINE_DESIGN FAIL {source} — {exc}")

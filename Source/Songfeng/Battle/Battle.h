@@ -12,6 +12,10 @@ namespace Pine
         bool Available()const{return Level>0&&Missing==0;}
     };
     constexpr int WaveCount=5;
+    constexpr int ChapterCount=2;
+    inline const TCHAR* const Chapters[ChapterCount]={TEXT("松风关"),TEXT("寒川渡")};
+    inline const TCHAR* const Bridges[2]={TEXT("北桥"),TEXT("南桥")};
+    inline constexpr uint32 RouteColors[2]={0xFFD17E,0x77E5FA};
     constexpr uint32 Hues[3]={0xFFD478,0xFF915A,0x71EAFF};
     constexpr uint32 Uniforms[4]={0xF68965,0xF9A5F2,0xB5B7FB,0xFFB455};
     inline double UnitHeight(int Kind){return Kind==3?312:Kind==2?161:Kind==1?121:143;}
@@ -32,7 +36,9 @@ namespace Pine
     constexpr double RageSpeed=1.32;
     constexpr double MarkBonus=1.30;
     struct March {
-        FString Title,Units,Tip;
+        FString Title,Units,Tip,Entries;
+        int ByBridge[2][4]{},Arrivals[2]{};
+        int Entry(int Order)const{return Entries.IsValidIndex(Order)&&Entries[Order]=='S'?1:0;}
         double Gap=1,Scale=1;
         int Bonus=0,Counts[4]{};
         int FirstOrder[4]{};
@@ -42,8 +48,18 @@ namespace Pine
     };
     struct Rules
     {
-        TArray<P> Road,Sites;
-        TArray<double> Distance;
+        TArray<P> Road,Sites,SouthRoad;
+        TArray<double> Distance,SouthDistance;
+        // The south polyline stops at the junction. Both paths use the same final stretch.
+        double SouthLen=0,MergeAt=0;
+        int Chapter=0;
+        bool Twin()const{return SouthLen>0;}
+        int Routes()const{return Twin()?2:1;}
+        double BridgeY(int Entry)const{return Entry&&Twin()?SouthRoad[0].Y:Road[0].Y;}
+        double SectionLength(int Entry)const{return Entry?SouthLen:Len;}
+        double RouteLength(int Entry)const{return Entry&&Twin()?SouthLen+(Len-MergeAt):Len;}
+        double LeadDistance(double S,int Entry)const{return Entry&&Twin()?S+(MergeAt-SouthLen):S;}
+        const TCHAR* ChapterName()const{return Chapters[Chapter];}
         TArray<March> Waves;
         Weapon Types[3];
         Soldier Troops[4];
@@ -53,9 +69,9 @@ namespace Pine
             const auto& W=Types[Kind];
             return Level==1?W.Cost:Level==2?W.Up:Level==MaxTowerLevel?W.Master:0;
         }
-        bool Load();
-        P Locate(double S)const;
-        P PathDirection(double S)const;
+        bool Load(int Index=0);
+        P Locate(double S,int Entry=0)const;
+        P PathDirection(double S,int Entry=0)const;
         int Closest(P Where)const;
         double LengthInRange(P Site,double Reach)const;
     };
@@ -74,7 +90,7 @@ namespace Pine
     struct WaveNotes
     {
         double LastHP=0,LastMax=0,ShatterDamage=0,LastCast=-10,BossFall=-1,BossProgress=0;
-        int Absorbed=0;
+        int Absorbed=0,LastEntry=0,Stopped[2]{},Breaches[2]{};
         MeteorPreview Impact;
         // When the initial tower is sold, the opening view still shows how
         // much it contributed before selling, never the replacement's kills.
@@ -102,7 +118,7 @@ namespace Pine
     };
     struct Mob
     {
-        int Kind=0,Tag=0;
+        int Kind=0,Tag=0,Entry=0;
         double Dist=0,HP=0,MaxHP=0,Slow=0,Hurt=0,Freeze=.58,Stun=0,Mark=0,Lane=0,Reserve=0;
         P Pos{0,0},Direction{1,0};
         bool Angry=false;
@@ -193,7 +209,8 @@ namespace Pine
         void Update(double Dt);
         void TickBattle(double Dt);
         void StepEffects(double Dt);
-        void Spawn(int Kind);
+        void Spawn(int Kind,int Entry=0);
+        double LeadOf(const Mob& A)const{return LeadDistance(A.Dist,A.Entry);}
         void DamageUnit(Mob& Unit,double Value,int Kind,int Site,int Maker,bool CanMark=true,P Impulse=P(0,0));
         void Hit(const Arrow& Bolt);
         void Drop(int Id);
@@ -225,6 +242,7 @@ namespace Pine
         void Fortress(Layer& Out)const;
         void Structures(Layer& Out)const;
         void Animate(Layer& Out)const;
+        void WinterAir(Layer& Out)const;
         void TowerBase(Layer& L,int Id)const;
         void Model(Layer& L,int Id)const;
         void Marcher(Layer& L,const Mob& Unit,const Collapse* Fall=nullptr)const;

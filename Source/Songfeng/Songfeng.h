@@ -13,6 +13,16 @@ class UMaterialInterface;
 class UProceduralMeshComponent;
 class UDirectionalLightComponent;
 
+USTRUCT()
+struct FPassProgress
+{
+    GENERATED_BODY()
+    UPROPERTY(SaveGame) int32 Best=0;
+    UPROPERTY(SaveGame) int32 Stars=0;
+    UPROPERTY(SaveGame) int32 Wins=0;
+    UPROPERTY(SaveGame) TArray<int32> Checkpoint;
+};
+
 UCLASS()
 class SONGFENG_API UPassProfile : public USaveGame
 {
@@ -33,6 +43,19 @@ public:
     UPROPERTY(SaveGame) int32 Picture=2;
     UPROPERTY(SaveGame) bool HelpSeen=false;
     UPROPERTY(SaveGame) TArray<int32> Checkpoint;
+    // The original four fields above stay at their v0.3.6 paths for old saves.
+    UPROPERTY(SaveGame) FPassProgress Frostford;
+    UPROPERTY(SaveGame) int32 LastChapter=0;
+    TArray<int32>& PlanFor(int Id){return Id?Frostford.Checkpoint:Checkpoint;}
+    int32 BestFor(int Id)const{return Id?Frostford.Best:Best;}
+    int32 StarsFor(int Id)const{return Id?Frostford.Stars:Stars;}
+    int32 WinsFor(int Id)const{return Id?Frostford.Wins:Wins;}
+    void Won(int Id,int Score,int Rating){
+        PlanFor(Id).Reset();
+        ++(Id?Frostford.Wins:Wins);
+        (Id?Frostford.Stars:Stars)=FMath::Max(StarsFor(Id),Rating);
+        (Id?Frostford.Best:Best)=FMath::Max(BestFor(Id),Score);
+    }
 };
 
 UCLASS()

@@ -4,6 +4,7 @@
 namespace Pine::Garden
 {
     inline double Creek(double Y){return -1194.-131.*sin((Y+410.)*.0036);}
+    inline double Glacier(double Y){return -1192.+32.*sin((Y+605.)*UE_DOUBLE_PI/975.);}
     inline double Saturate(double A){return FMath::Clamp(A,0.,1.);}
     inline double Ramp(double A,double B,double X){
         double W=Saturate((X-A)/(B-A));return W*W*(3.-2.*W);
@@ -29,10 +30,13 @@ namespace Pine::Garden
         void Shadow(P Center,double Radius,double Amount=.42){Stamps.Add({Center,Radius,Amount});}
         void Stone(V O,double W,double H,double Angle,Col Base);
         void Vegetation();
+        double River(double Y)const{return Board.Twin()?Glacier(Y):Creek(Y);}
+        void WinterWoods();
+        void Junction();
         void Meadow();
-        void MountainPath();
+        void MountainPath(int Entry);
         void Stream();
-        void Crossing();
+        void Crossing(int Entry);
         void Footings();
         void Build();
     };

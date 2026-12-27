@@ -7,6 +7,7 @@ namespace Pine::Tests
     bool NextOrder(const Pass& G,int Policy,Order& Out);
     bool Decision(const Pass& G,int Policy,Controls& Ctrl,bool Skill=true);
     bool Benchmark(const Rules& Data);
+    bool CheckCrossing(const Rules& Original,const Rules& Ford);
     bool CheckRules(const Rules& Data);
     bool CheckCollapses(const Rules& Data);
     bool CheckTactics(const Rules& Data);

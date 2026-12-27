@@ -15,8 +15,9 @@ namespace Pine
                 A.Path=A.Rank==3?1+(i%2):0;
             }
             for(int i=0;i<18;i++){
-                Spawn(i==15?3:i%3);
-                Army.Last().Dist=(i+1)*Len/19.;
+                const int Entry=Twin()?i%2:0;
+                Spawn(i==15?3:i%3,Entry);
+                Army.Last().Dist=(i+1)*RouteLength(Entry)/19.;
             }
         }
         Store=false;Sounds.Reset();
