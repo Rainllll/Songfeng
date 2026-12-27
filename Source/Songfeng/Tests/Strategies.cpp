@@ -39,6 +39,19 @@ namespace Pine::Tests
         else if(Policy==1){for(const auto& O:Winter)if(Accept(O))return true;}
         else if(Policy==2){for(const auto& O:East)if(Accept(O))return true;}
         else if(Policy==3){for(const auto& O:Wide)if(Accept(O))return true;}
+        else if(Policy>=10&&Policy<=14){
+            // Control groups for the new arsenal. Try each exclusive branch
+            // on its own, then a mixed build with the old support towers.
+            auto KindAt=[&](int I){
+                constexpr int Mix[]={LightningTower,BladeTower,2,0,1};
+                return Policy==14?Mix[I%5]:Policy<=11?LightningTower:BladeTower;
+            };
+            for(int I=0;I<3;++I)if(Accept({SitesByValue[I],KindAt(I),1}))return true;
+            for(int I=0;I<SiteCount;++I)for(int Rank=1;Rank<=3;++Rank){
+                const int Branch=Policy==14?1+(I%2):1+(Policy%2);
+                if(Accept({SitesByValue[I],KindAt(I),Rank,Branch}))return true;
+            }
+        }
         else if(Policy>=4&&Policy<=9){
             int Kind=(Policy-4)%3;
             if(Policy<7){
@@ -74,7 +87,7 @@ namespace Pine::Tests
             int Cost=A.Kind<0?G.Types[O.Kind].Cost:G.Price(O.Id);
             if(G.Coins>=Cost){
                 if(A.Kind<0){
-                    if(!G.Armed||G.Shop!=O.Kind)In.Button=20+O.Kind;
+                    if(!G.Armed||G.Shop!=O.Kind)In.Button=Action::Shop(O.Kind);
                     else In.ClickAt(G.Sites[O.Id]);
                 }else if(G.Selected!=O.Id)In.ClickAt(G.Sites[O.Id]);
                 else In.Press(O.Path==1?EKeys::U:EKeys::I);
@@ -168,7 +181,7 @@ namespace Pine::Tests
         G.Init();G.Build(2);G.Launch();G.Update(.25);G.Hold=true;
         G.Army[0].Slow=1;G.Army[0].HP=G.Army[0].MaxHP=2000;
         G.Cast(G.Army[0].Pos);
-        VERIFY_SF(G.Combos==1&&FMath::IsNearlyEqual(G.DamageBy[3],G.SkillDamage*(1.+G.Bonus),.001));
+        VERIFY_SF(G.Combos==1&&FMath::IsNearlyEqual(G.DamageBy[MeteorSource],G.SkillDamage*(1.+G.Bonus),.001));
         G.Init();G.Pick(2);G.Build(3);G.Launch();G.Update(.25);
         G.Army[0].HP=G.Army[0].MaxHP=2000;
         const P O=G.Army[0].Pos;
@@ -186,15 +199,15 @@ namespace Pine::Tests
         VERIFY_SF(G.Towers[4].Tracking==G.Army[1].Tag);
         G.Towers[4].Focus=Swift;G.AimTower(4,.01);
         VERIFY_SF(G.Towers[4].Tracking==G.Army[0].Tag);
-        int Shares[4]{};
+        int Shares[DamageCount]{};
         G.Init();G.DamageShares(Shares);
-        VERIFY_SF(Shares[0]+Shares[1]+Shares[2]+Shares[3]==0);
-        G.DamageBy[0]=284;G.DamageBy[1]=7564;G.DamageBy[2]=270;G.DamageBy[3]=1882;
+        VERIFY_SF(Shares[0]+Shares[1]+Shares[2]+Shares[MeteorSource]==0);
+        G.DamageBy[0]=284;G.DamageBy[1]=7564;G.DamageBy[2]=270;G.DamageBy[MeteorSource]=1882;
         G.DamageShares(Shares);
-        VERIFY_SF(Shares[0]==3&&Shares[1]==75&&Shares[2]==3&&Shares[3]==19);
-        G.DamageBy[0]=1;G.DamageBy[1]=1;G.DamageBy[2]=1;G.DamageBy[3]=0;
+        VERIFY_SF(Shares[0]==3&&Shares[1]==75&&Shares[2]==3&&Shares[MeteorSource]==19);
+        G.DamageBy[0]=1;G.DamageBy[1]=1;G.DamageBy[2]=1;G.DamageBy[MeteorSource]=0;
         G.DamageShares(Shares);
-        VERIFY_SF(Shares[0]==34&&Shares[1]==33&&Shares[2]==33&&Shares[3]==0);
+        VERIFY_SF(Shares[0]==34&&Shares[1]==33&&Shares[2]==33&&Shares[MeteorSource]==0);
         UE_LOG(LogTemp,Display,TEXT("PINE_RULES PASS assertions=%d"),Checks);
 #undef VERIFY_SF
         return true;
@@ -221,8 +234,9 @@ namespace Pine::Tests
                     G.Changed=Event::None;
                 }
             }
-            int Split[4]{};G.DamageShares(Split);
-            if(Split[0]+Split[1]+Split[2]+Split[3]!=(Policy<0?0:100))OK=false;
+            int Split[DamageCount]{};G.DamageShares(Split);
+            int Sum=0;for(int Value:Split)Sum+=Value;
+            if(Sum!=(Policy<0?0:100))OK=false;
             UE_LOG(LogTemp,Display,TEXT("%s_BENCH policy=%d skill=%d trail=%s %s"),Prefix,Policy,Skill,*Trail,*G.Audit());
             if(G.End==Playing || (Policy<0 && G.End!=Defeat))OK=false;
         }
@@ -268,7 +282,7 @@ namespace Pine::Tests
     {
         if(!CheckRules(Data)||!CheckCollapses(Data)||!CheckTactics(Data))return false;
         Rules Ford;
-        if(!Ford.Load(1)||!CheckCrossing(Data,Ford))return false;
+        if(!Ford.Load(1)||!CheckCrossing(Data,Ford)||!CheckMotion(Data)||!CheckMotion(Ford)||!CheckArsenal(Data)||!CheckArsenal(Ford))return false;
         const bool Original=MeasureChapter(Data);
         return MeasureChapter(Ford)&&Original;
     }

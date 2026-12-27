@@ -114,7 +114,7 @@ void FPassSession::MixFrame(APassTable& Table,double Delta)
     }
     Game.Sounds.Reset();
     if(Film){
-        const int Count=FilmFrame*Sound::Rate/30-Samples.Num()/2;
+        const int Count=FilmFrame*Sound::Rate/(Test==27||Test==29?60:30)-Samples.Num()/2;
         if(Count>0){
             const int Index=Samples.AddUninitialized(Count*2);
             Mix.Render(Samples.GetData()+Index,Count);

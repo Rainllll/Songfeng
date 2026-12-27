@@ -69,7 +69,9 @@ namespace Pine
                 Key(D,{X+26,Y+23},TEXT("T"),24,Mint);
                 D.Left(FString(Priorities[Mode])+TEXT("优先"),X+46,Y+23,18,Ivory);
                 if(Mode==A.Focus)D.Text(TEXT("当前"),X+169,Y+23,16,Mint);
-                D.Text(Desc[Mode],M,Y+52,16,Sub,false);
+                const TCHAR* Aim=Mode==Cluster&&A.Kind==LightningTower?TEXT("优先串联更多敌兵"):
+                    Mode==Cluster&&A.Kind==BladeTower?TEXT("瞄准能扫过更多人的方向"):Desc[Mode];
+                D.Text(Aim,M,Y+52,16,Sub,false);
                 if(ShowKills)D.Text(TEXT("击败 ")+N(A.Kills)+TEXT("   总伤 ")+N(FMath::RoundToInt(A.Dealt)),M,Y+78,16,Mint);
             }
         }

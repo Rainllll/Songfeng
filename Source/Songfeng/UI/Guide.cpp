@@ -7,26 +7,28 @@ namespace
     void TowerBook(Pen& D,const Pass& B,int I,double X,double Y)
     {
         // Preview data comes from the same rules as the upgrade and combat paths.
-        for(int K=0;K<3;K++){
-            Box2 Box{X,Y+139.*K,309,125};
+        for(int K=0;K<TowerCount;K++){
+            Box2 Box{X,Y+83.*K,309,76};
             const auto& T=B.Types[K];
             Col Tint=C(Hues[K]);
             double Y0=Box.Center().Y+D.Control(Box,Action::GuideTower+K,false,true,Tint,K==I);
-            Portrait(D,{X+57,Y0},K,44);
-            D.Left(T.Name,X+115,Y0-21,25,Tint);
-            D.Left(T.Role,X+115,Y0+23,19,Ivory,false);
-            Coin(D,{X+218,Y0-21},11);
-            D.Left(N(T.Cost),X+238,Y0-21,20,Gold);
-            if(K==I)D.Box(X+2,Y0-45,4,90,Tint);
+            Portrait(D,{X+44,Y0},K,31);
+            D.Left(T.Name,X+91,Y0-15,22,Tint);
+            D.Left(T.Role,X+91,Y0+16,17,Ivory,false);
+            Coin(D,{X+226,Y0-14},11);
+            D.Left(N(T.Cost),X+244,Y0-14,20,Gold);
+            if(K==I)D.Box(X+2,Y0-25,4,50,Tint);
         }
         const double L=X+345;
         const auto& W=B.Types[I];Col Hue=C(Hues[I]);
         const TCHAR* Notes[]={TEXT("弯道外侧能多射几轮。遇到疾行，切换为快兵优先。"),
             TEXT("选密集优先。让霜塔先减速，再轰击成群的敌人。"),
-            TEXT("让射程与火炮重叠，减速后再用陨火触发碎冰。")};
+            TEXT("让射程与火炮重叠，减速后再用陨火触发碎冰。"),
+            TEXT("优先选密集。两路靠近时，雷电能跳到另一条路。"),
+            TEXT("对准长直道。飞轮沿原路折返，去回各能命中一次。")};
         Emblem(D,{L+21,Y+22},I,21);
         D.Left(W.Name,L+63,Y+22,28,Hue);
-        D.Left(Notes[I],L+144,Y+24,18,Ivory,false);
+        D.Left(Notes[I],L+166,Y+24,18,Ivory,false);
         Rule(D,L,Y+62,682);
         const TCHAR* Heads[]={TEXT("阶段"),TEXT("花费"),TEXT("每击伤害"),TEXT("间隔"),TEXT("射程")};
         const double Off[]={58,197,334,486,623};
@@ -91,7 +93,7 @@ namespace
     }
     void ControlBook(Pen& D,double X,double Y){
         const TCHAR* Headers[]={TEXT("布置防线"),TEXT("调度战斗"),TEXT("视角与菜单")};
-        const TCHAR* Codes[][6]={{TEXT("点 ＋"),TEXT("1  2  3"),TEXT("U / I"),TEXT("T"),TEXT("X"),TEXT("Z / Y")},
+        const TCHAR* Codes[][6]={{TEXT("点 ＋"),TEXT("1 到 5"),TEXT("U / I"),TEXT("T"),TEXT("X"),TEXT("Z / Y")},
             {TEXT("空格"),TEXT("G"),TEXT("按住 Shift"),TEXT("E"),TEXT("Tab"),TEXT("R")},
             {TEXT("滚轮"),TEXT("按住中键"),TEXT("W A S D"),TEXT("F"),TEXT("H / F1"),TEXT("Esc")}};
         const TCHAR* Info[][6]={{TEXT("选塔并查看覆盖路长"),TEXT("选塔后可连续放置"),TEXT("升级或选专精，悬停预览"),TEXT("轮盘四个图标切换目标"),TEXT("点铜钱出售所选塔楼"),TEXT("备战时撤销或重做")},
@@ -131,13 +133,21 @@ void FPassSession::Manual(Pen& D)
             D.Box(A.X+28,A.Y+A.H-4,A.W-56,3,Gold);
         }
     }
-    if(BookIndex==0)TowerBook(D,Game,FMath::Clamp(ReaderTower,0,2),L,Y+202);
+    if(BookIndex==0)TowerBook(D,Game,FMath::Clamp(ReaderTower,0,TowerCount-1),L,Y+202);
     else if(BookIndex==1)EnemyBook(D,Game,L,Y+202);
     else ControlBook(D,L,Y+202);
     Rule(D,L,Y+640,1028);
     if(BookIndex==0){
-        Emblem(D,{L+18,Y+677},3,17);
-        D.Left(TEXT("碎冰    火炮或陨火命中减速的敌人，额外造成 ")+N(FMath::RoundToInt(Game.Bonus*100))+TEXT("% 伤害。"),L+56,Y+677,19,Blue,false);
+        if(ReaderTower==LightningTower){
+            Emblem(D,{L+18,Y+677},LightningTower,17);
+            D.Left(TEXT("引雷    1 级最多击中 3 人，2 级起 4 人。每次跳跃保留 73% 伤害。"),L+56,Y+677,18,C(Hues[LightningTower]),false);
+        }else if(ReaderTower==BladeTower){
+            Emblem(D,{L+18,Y+677},BladeTower,17);
+            D.Left(TEXT("回刃    表中是单程伤害，只受一半护甲影响。选密集可优先扫过更多敌兵。"),L+56,Y+677,18,C(Hues[BladeTower]),false);
+        }else{
+            Emblem(D,{L+18,Y+677},MeteorSource,17);
+            D.Left(TEXT("碎冰    火炮或陨火命中减速的敌人，额外造成 ")+N(FMath::RoundToInt(Game.Bonus*100))+TEXT("% 伤害。"),L+56,Y+677,19,Blue,false);
+        }
     }else if(BookIndex==1){
         Shield(D,{L+18,Y+677},16,Gold);
         if(Game.Twin()){

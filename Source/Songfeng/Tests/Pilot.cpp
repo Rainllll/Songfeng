@@ -27,6 +27,7 @@ void FPassSession::Record()
     if(Test==13)Recording=FrameNumber>=21&&FrameNumber<921;
     if(Test==14)Recording=FrameNumber>=21&&FrameNumber<381;
     if(Test==9)Recording=FrameNumber>=21 && FrameNumber<471;
+    if(Test==27||Test==29)Recording=FrameNumber>=21&&FrameNumber<921;
     if(Test==1&&Phase<0)Recording=FrameNumber>=21&&FrameNumber<201;
     else if(Test==1)for(auto Cut0:Edits)if(FrameNumber>=Cut0.Start&&FrameNumber<Cut0.Start+Cut0.Count)Recording=true;
     if(!Recording)return;
@@ -92,6 +93,10 @@ void FPassSession::Trial(APassTable& Table,double Dt)
         return;
     }
     if(Test==9){CheckFall();return;}
+    if(Test==27){CheckMarch();return;}
+    if(Test==28){CheckWorkshop(Table);return;}
+    if(Test==29){CheckShowcase(Table);return;}
+    if(Test==30||Test==31){CheckLoadout(Table);return;}
     if(Test==10||Test==11){PictureTest(Table);return;}
     if(Test==3){CheckInput(Table);return;}
     if(Test==12){CheckInterface(Table);return;}

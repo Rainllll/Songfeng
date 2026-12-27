@@ -36,10 +36,10 @@ namespace Pine
         const double H=Height(A);
         const V Top=Crown(S,A);
         const Col Trim=Metal(A);
-        const Col Base=A.Kind==2?C(0x206E87):A.Kind==0?C(0x974125):C(0x394354);
-        const Col Post=A.Kind==0?C(0xCB5932):A.Kind==1?C(0x637188):C(0x5BA6AE);
-        const Col Glass=A.Kind==0?C(0xFFC367):A.Kind==1?C(0xFF742A):C(0x71E9FA);
-        const Col RoofTint=A.Kind==0?C(0x923628):A.Kind==1?C(0x263344):C(0x19677A);
+        const Col Base=A.Kind==LightningTower?C(0x473577):A.Kind==BladeTower?C(0x165443):A.Kind==2?C(0x206E87):A.Kind==0?C(0x974125):C(0x394354);
+        const Col Post=A.Kind==LightningTower?C(0xAE77CB):A.Kind==BladeTower?C(0x4CBA81):A.Kind==0?C(0xCB5932):A.Kind==1?C(0x637188):C(0x5BA6AE);
+        const Col Glass=A.Kind>=LightningTower?C(Hues[A.Kind]):A.Kind==0?C(0xFFC367):A.Kind==1?C(0xFF742A):C(0x71E9FA);
+        const Col RoofTint=A.Kind==LightningTower?C(0x532A75):A.Kind==BladeTower?C(0x12553D):A.Kind==0?C(0x923628):A.Kind==1?C(0x263344):C(0x19677A);
         M.FinishKind=Coat::Stone;
         M.Cone(O,O+Up3*12,84,81,Deep,16);
         M.FinishKind=Coat::Brass;
@@ -98,7 +98,12 @@ namespace Pine
         }
         for(int j=0;j<4;j++){
             V F=Dir(.7854+j*Tau*.25),Q=Top+F*67;
-            if(A.Kind==2){
+            if(A.Kind>=LightningTower){
+                const V Fin=Q+F*(A.Kind==BladeTower?26.:9.)+Up3*(A.Kind==BladeTower?5.:20.);
+                M.Bar(Q-Up3*9,Fin,5,Trim);
+                M.Cone(Fin,Fin+F*7+Up3*14,7,0,Post,5);
+                L.Light.Jewel(Fin,5.4,8,0,Glass,Trim);
+            }else if(A.Kind==2){
                 M.Cone(Q-Up3*12,Q+F*9+Up3*31,9,3,Trim,7);
                 M.Cylinder(Q+F*6+Up3*14,7,6,Deep,8);
                 L.Glow.Jewel(Q+F*9+Up3*32,6,12,0,C(Hues[2]),Jade);
@@ -226,7 +231,7 @@ namespace Pine
                 Glow.Jewel(Mouth+To*21,31*Recoil,44*Recoil,T,Dye,C(0xFFF2B0));
                 L.Veil.Halo(Mouth+To*26,102,Dye,.32*Recoil);
             }
-        }else{
+        }else if(A.Kind==2){
             M.Lathe(Top+Up3*10,Top+Up3*22,39,33,C(0x296579));
             Glow.FlatRing(S,Top.Z+23,31,3,Dye,24);
             V Ice=Q+Up3*(46+sin(T*3+Id)*8+Recoil*12);
@@ -243,7 +248,7 @@ namespace Pine
                     Glow.Jewel(Ice+Dir(Angle)*57+Up3*12*sin(Angle),9,21,Angle,A.Path==2?Trim:Dye,Dye);
                 }
             }
-        }
+        }else Arsenal(L,Id,Top,Trim);
         M.FinishKind=Coat::Silk;
         if(A.Rank==3)Grove::Pennant(M,Top+V(66,-56,60),.68,T+.36*Id,A.Path==1?Scarlet:Jade);
         if((Id==Selected || (Selected<0&&Id==Hover))&&!Casting)

@@ -20,7 +20,7 @@ namespace Pine
         for(int i=0;i<Towers.Num();i++){
             const Tower& A=Towers[i];
             P Foot=D.Project(At(Sites[i],23));
-            P Head=D.Project(At(Sites[i],A.Kind<0?25:A.Kind==2?263:205));
+            P Head=D.Project(At(Sites[i],A.Kind<0?25:TowerHeight(A.Kind)));
             double Width=(D.Project(At(Sites[i]+P(89,0),23))-Foot).Size();
             if(!Casting)D.ZoneAt({Foot.X-Width,Head.Y-27,2*Width,Foot.Y-Head.Y+41},Action::Site+i);
             if(Compare&&!Casting){
@@ -46,15 +46,31 @@ namespace Pine
         double Half=Large?(D.Project(At(Large->Pos+P(130,0),168))-Center0).Size():0;
         TArray<Box2,TInlineAllocator<32>> Used;
         if(Large)Used.Add({Center0.X-Half,Center0.Y-Half,Half*2,Half*1.8});
+        int ChainIds[ChainLimit],Count=0;
+        if(TracingShot()&&Towers[Selected].Kind==LightningTower){
+            const int Target=TargetFor(Selected);
+            if(Target>=0)Count=ChainPath(Selected,Target,ChainIds);
+        }
+        auto Badge=[&](P Q,int Order){
+            D.Dot(Q,12,Dark,16);
+            D.Dot(Q,10,Order==1?C(0x9654D1):C(0x603A90),16);
+            D.Text(N(Order),Q.X,Q.Y,15,Ivory);
+        };
         for(const auto& A:Army){
             if(A.HP<=0)continue;
-            if(A.Kind==3)continue;
+            int Order=0;
+            for(int i=0;i<Count;i++)if(&Army[ChainIds[i]]==&A)Order=i+1;
+            if(A.Kind==3){
+                if(Order)Badge(Center0-P(0,Half*.6),Order);
+                continue;
+            }
             double Width=A.Kind==2?44:32;
             P Anchor=D.Project(At(A.Pos,UnitHeight(A.Kind)+10));
             if(A.Pos.X<-1000&&FMath::Abs(A.Pos.Y-BridgeY(A.Entry))<108.)Anchor.Y-=5;
+            const double Extra=Order?26.:0.,HalfH=Order?12.:7.;
             auto Overlaps=[&](P Point){
-                for(const auto& R:Used)if(Point.X>R.X-Width*.5-4 && Point.X<R.X+R.W+Width*.5+4
-                    && Point.Y>R.Y-8 && Point.Y<R.Y+R.H+8)return true;
+                for(const auto& R:Used)if(Point.X>R.X-Width*.5-4 && Point.X<R.X+R.W+Width*.5+Extra+4
+                    && Point.Y>R.Y-HalfH-1 && Point.Y<R.Y+R.H+HalfH+1)return true;
                 return false;
             };
             P Q=Anchor;
@@ -71,7 +87,8 @@ namespace Pine
                 }
                 if((Q-Anchor).Size()>17.)D.Stroke(Anchor+P(0,4),Q,1.8,Alpha(Dark,.65f));
             }
-            Used.Add({Q.X-Width*.5-1,Q.Y-7,Width+2,14});
+            Used.Add({Q.X-Width*.5-Extra-1,Q.Y-HalfH,Width+Extra+2,HalfH*2.});
+            if(Order)Badge(Q-P(Width*.5+14,0),Order);
             Col Tint=A.Angry?Coral:A.Slow>0?Blue:C(Uniforms[A.Kind]);
             D.Box(Q.X-Width*.5-2,Q.Y-6,Width+4,11,Alpha(Dark,.95f),5);
             D.Progress({Q.X-Width*.5,Q.Y-4,Width,7},A.HP/A.MaxHP,A.Hurt>.06?Ivory:Tint);
@@ -108,7 +125,7 @@ namespace Pine
         }else if(Hover>=0&&Selected<0&&SiteMenu<0&&!Compare&&!Casting&&Towers.IsValidIndex(Hover)){
             const Tower& A=Towers[Hover];
             P Q=D.Project(At(Sites[Hover],16));
-            double Top=D.Project(At(Sites[Hover],A.Kind==2?300:A.Kind>=0?220:45)).Y;
+            double Top=D.Project(At(Sites[Hover],A.Kind>=0?TowerHeight(A.Kind)+19.:45.)).Y;
             double Y=Top<183?Q.Y+80.:Top-55.;
             Y=FMath::Clamp(Y,Large?189.:130.,D.H-213.);
             double X=FMath::Clamp(Q.X,160.,D.W-160.);
@@ -221,12 +238,22 @@ namespace Pine
         }
         const double HintY=D.H-147;
         int Id=D.HotId;
-        bool ToolInfo=!Casting&&D.HotAge>=.18&&((Id>=20&&Id<=22)||Id==26||Id==27);
+        bool ToolInfo=!Casting&&D.HotAge>=.18&&(ShopKind(Id)>=0||Id==26||Id==27);
         if(T<TipEnd)D.Banner(Tip,TipColor,HintY,595);
         else if(ToolInfo)Tooltip(D);
         else if(Casting)D.Banner(Hold?TEXT("暂停中    左键降下陨火    ·    右键取消"):TEXT("瞄准中    左键降下陨火    ·    右键取消"),Gold,HintY,456);
         else if(Compare)D.Banner(Types[Shop].Name+(Fighting?TEXT("覆盖路长   ·   总伤害与碎冰助攻   ·   Tab 收起"):TEXT("覆盖路长   ·   已建塔显示总伤害   ·   Tab 收起")),Gold,HintY,558);
-        else if(SiteMenu>=0)D.Banner(TEXT("点塔楼或按 1 / 2 / 3 建造    ·    右键取消"),Ivory,HintY,464);
+        else if(SiteMenu>=0)D.Banner(TEXT("点塔楼或按数字 1 到 5 建造    ·    右键取消"),Ivory,HintY,464);
+        else if(TracingShot()){
+            const auto& A=Towers[Selected];
+            const int Target=TargetFor(Selected);
+            if(Target<0)D.Banner(TEXT("战术暂停    ·    射程内暂无目标"),Sub,HintY,355);
+            else if(A.Kind==LightningTower){
+                int ChainIds[ChainLimit];
+                const int Hits=ChainPath(Selected,Target,ChainIds);
+                D.Banner(TEXT("战术暂停    ·    当前可连击 ")+N(Hits)+TEXT(" 人    ·    数字显示传导顺序"),C(Hues[A.Kind]),HintY,535);
+            }else D.Banner(TEXT("战术暂停    ·    青线为去程    ·    金线为回程"),Mint,HintY,566);
+        }
         else if(Hold&&Selected<0)D.Banner(TEXT("战术暂停    仍可布防、升级和施放陨火"),Mint,HintY,458);
         else if(Armed&&Hover<0)D.Banner(Types[Shop].Name+TEXT("    ·    点击空位连续建造    ·    右键取消"),C(Hues[Shop]),HintY,470);
         else if(!Fighting){

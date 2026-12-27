@@ -201,13 +201,14 @@ namespace Pine
                 D.FlatRing(S,19,R+1,6,Dye,112);
                 for(int i=0;i<6;i++)G.FlatRing(S,21,R,6,Dye,6,T*.24+i*Tau/6.,Tau*.032);
                 auto H=[](P Q){return Q.X>-1370&&Q.X<-1014?28.:7.;};
-                for(int Entry=0;Entry<Routes();++Entry)for(double d=0;d<SectionLength(Entry);d+=19.){
+                const bool Tracing=TracingShot();
+                if(!Tracing)for(int Entry=0;Entry<Routes();++Entry)for(double d=0;d<SectionLength(Entry);d+=19.){
                     P A0=Locate(d,Entry),B0=Locate(FMath::Min(d+19.,SectionLength(Entry)),Entry);
                     if((A0-S).SizeSquared()>R*R)continue;
                     D.Bar(At(A0,H(A0)),At(B0,H(B0)),15,Outline,1.);
                     D.Bar(At(A0,H(A0)+2),At(B0,H(B0)+2),8,Dye,1.);
                 }
-                if(A.Kind>=0 && A.Tracking>0){
+                if(!Tracing&&A.Kind>=0&&A.Tracking>0){
                     for(const auto& Unit:Army)if(Unit.Tag==A.Tracking){
                         const P Point=Unit.Pos;
                         double Size=Unit.Kind==3?121.:68.;
@@ -219,7 +220,7 @@ namespace Pine
                         }
                     }
                 }
-                for(int Entry=0;Entry<Routes();++Entry)for(double d=FMath::Fmod(T*122.,186.);d<SectionLength(Entry)-18;d+=186.){
+                if(!Tracing)for(int Entry=0;Entry<Routes();++Entry)for(double d=FMath::Fmod(T*122.,186.);d<SectionLength(Entry)-18;d+=186.){
                     P Q=Locate(d,Entry);if((Q-S).SizeSquared()>R*R)continue;
                     V O=At(Q,H(Q)+5);V F=At(PathDirection(d,Entry));
                     for(int s:{-1,1})G.Bar(O-F*14+(Up3^F)*19*s,O+F*12,5,C(0xFFFBE0),1.);
@@ -233,5 +234,6 @@ namespace Pine
             }
         }
         Particles(L);
+        Ordnance(L);
     }
 }

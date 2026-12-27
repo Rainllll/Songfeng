@@ -61,7 +61,7 @@ namespace Pine::UI
     inline void Emblem(Pen& D,P O,int Kind,double R){
         // The same silhouettes are used in the build bar, guide and battle report.
         auto Q=[&](double X,double Y){return O+P(X,Y)*R;};
-        Col Base=Kind<3?C(Hues[Kind]):C(0xFF8557);
+        Col Base=Kind<TowerCount?C(Hues[Kind]):C(0xFF8557);
         if(Kind==0){
             D.Stroke(Q(-.67,.03f),Q(-.12,.67f),R*.11,Ivory);
             D.Stroke(Q(-.67,.03f),Q(.22,-.5),R*.23,Base);
@@ -82,6 +82,18 @@ namespace Pine::UI
                 for(int s:{-1,1})D.Stroke(O+A*R*.58,O+(A*.79+B*(s*.22))*R,R*.096,Base);
             }
             D.Shard(O,R*.51,Ivory,C(0x2694D1));
+        }else if(Kind==LightningTower){
+            D.Polygon({Q(-.04,-.88),Q(.69,-.88),Q(-.05,.26),Q(-.71,.26)},Base);
+            D.Polygon({Q(-.09,-.15),Q(.71,-.15),Q(-.39,1.02)},Ivory);
+            D.Stroke(Q(-.11,-.44),Q(-.41,.10),R*.092,Ivory);
+        }else if(Kind==BladeTower){
+            D.Dot(O,.61*R,Base,12);D.Dot(O,.40*R,Ink,10);
+            for(int k=0;k<4;++k){
+                const P X=Ray(Tau*k/4.),Y=P(-X.Y,X.X);
+                D.Polygon({O+X*(R*.32),O+(X*.86-Y*.19)*R,O+(X*.72+Y*.68)*R},Base);
+                D.Stroke(O+(X*.86-Y*.19)*R,O+(X*.72+Y*.68)*R,R*.09,Ivory);
+            }
+            D.Shard(O,R*.28,Ivory,Gold);
         }else{
             D.Polygon({Q(-.59,-.04),Q(.22,-.89),Q(.19,-.44),Q(.91,-.73),Q(.4,.43f)},C(0xF05E39));
             D.Dot(Q(-.11,.28f),R*.63,Base,12);

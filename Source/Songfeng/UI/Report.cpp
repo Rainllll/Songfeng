@@ -42,13 +42,13 @@ namespace
             if(I)D.Box(X0-97,Y+213,1,52,Line);
         }
         Heading(D,X-481,Y+328,TEXT("全局伤害"));
-        int Shares[4]{};G.DamageShares(Shares);
+        int Shares[DamageCount]{};G.DamageShares(Shares);
         double Total=0;for(double Amount:G.DamageBy)Total+=Amount;
-        for(int I=0;I<4;I++){
-            const double Row=Y+378+I*41.;
-            const Col Dye=I==3?C(0xFF8872):C(Hues[I]);
-            Emblem(D,{X-464,Row},I,15);
-            D.Left(I==3?FString(TEXT("陨火")):G.Types[I].Name,X-436,Row,18,Ivory);
+        for(int I=0;I<DamageCount;I++){
+            const double Row=Y+364+I*30.;
+            const Col Dye=I==MeteorSource?C(0xFF8872):C(Hues[I]);
+            Emblem(D,{X-464,Row},I,13);
+            D.Left(I==MeteorSource?FString(TEXT("陨火")):G.Types[I].Name,X-436,Row,18,Ivory);
             D.Progress({X-369,Row-5,192,10},Total>0?G.DamageBy[I]/Total*(1.-exp(-Age*10.)):0.,Dye);
             D.Left(N(Shares[I])+TEXT("%"),X-161,Row,18,Dye);
             D.Text(N(FMath::RoundToInt(G.DamageBy[I])),X-71,Row,17,Sub,false);

@@ -66,6 +66,33 @@ namespace Pine::UI
                 D.Stroke(O+F*7,O+F*(I%2?12:13),2.6,Tint);
             }
             D.Dot(O,6,Tint,8);D.Dot(O,3,Fill,8);
+        }else if(Kind==LightningTower){
+            if(Second){
+                D.Shard(O,6.3,Tint,Tint);
+                for(int I=0;I<4;++I){
+                    const P Axis=Ray(Tau*(I+.5)*.25);
+                    D.Stroke(O+Axis*13.,O+Axis*9.,2.4,Tint);
+                    const P Side(-Axis.Y,Axis.X);
+                    D.Polygon({O+Axis*4.,O+Axis*10.+Side*3.6,O+Axis*10.-Side*3.6},Tint);
+                }
+            }else{
+                const P Points[]={O+P(-10,7),O+P(-5,-9),O+P(5,8),O+P(11,-6)};
+                for(int I=0;I<4;++I){
+                    if(I)D.Stroke(Points[I-1],Points[I],2.3,Tint);
+                    D.Dot(Points[I],3.9,Tint,6);
+                }
+            }
+        }else if(Kind==BladeTower){
+            if(Second){
+                D.Stroke(O+P(-9,-8),O+P(5,-8),2.8,Tint);
+                D.Stroke(O+P(5,-8),O+P(11,0),2.8,Tint);
+                D.Stroke(O+P(11,0),O+P(5,8),2.8,Tint);
+                D.Stroke(O+P(5,8),O+P(-4,8),2.8,Tint);
+                D.Polygon({O+P(-13,8),O+P(-3,2),O+P(-3,14)},Tint);
+            }else for(int I=0;I<4;++I){
+                const P X=Ray(Tau*I*.25),Y=P(-X.Y,X.X);
+                D.Polygon({O+X*2.,O+X*12.-Y*3.,O+X*8.+Y*8.},Tint);
+            }
         }else if(!Second){
             for(int I=0;I<6;I++){
                 const P F=Ray(I*Tau/6.-Tau/4.),B(-F.Y,F.X);

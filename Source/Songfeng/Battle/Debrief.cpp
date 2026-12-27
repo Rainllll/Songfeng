@@ -86,7 +86,7 @@ namespace Pine
         for(int I=0;I<Opening.Towers.Num();++I){
             const auto& A=Opening.Towers[I];
             if(A.Kind<0){
-                for(int K=0;K<3;K++)Try(Adjustment::Build,I,K,Layout.Types[K].Cost);
+                for(int K=0;K<TowerCount;K++)Try(Adjustment::Build,I,K,Layout.Types[K].Cost);
             }else if(A.Rank<MaxTowerLevel){
                 const int Price=Layout.LevelFee(A.Kind,A.Rank+1);
                 Try(Adjustment::Raise,I,1,Price);

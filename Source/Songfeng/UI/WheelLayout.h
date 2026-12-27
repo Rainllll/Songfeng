@@ -41,7 +41,7 @@ namespace Pine::UI
                 const P Foot=D.Project(At(B.Sites[I],23));
                 const double Base=(D.Project(At(B.Sites[I]+P(98,0),23))-Foot).Size();
                 const double Head=A.Kind<0?Base*.64:
-                    Foot.Y-D.Project(At(B.Sites[I],A.Kind==2?263:202)).Y+Base*.25;
+                    Foot.Y-D.Project(At(B.Sites[I],TowerHeight(A.Kind))).Y+Base*.25;
                 const double Width=Base*(A.Kind<0?.77:.86);
                 const double Low=A.Kind<0?Base*.62:FMath::Max(40.,Base*.72);
                 Models.Add({Foot.X-Width,Foot.Y-Head,Width*2.,Head+Low});

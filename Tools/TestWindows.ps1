@@ -3,12 +3,13 @@
 param(
     [string]$Build = (Join-Path $PSScriptRoot '..\Saved\StagedBuilds\Windows'),
     [string]$Output = (Join-Path $PSScriptRoot '..\Saved\LocalQA'),
-    [int[]]$Cases = @(0,3,12,4,14,15,16,17,18,19,24,20,23,6,7,21,22,25,2,9,10,13,1),
+    [int[]]$Cases = @(0,3,12,4,14,15,16,17,18,19,24,20,23,6,7,21,22,25,2,9,10,13,27,28,29,30,31,1),
     [int]$Width = 1280,
     [int]$Height = 720,
     [int]$ExpectedQuality = -1,
     [switch]$Audio,
-    [switch]$Desktop
+    [switch]$Desktop,
+    [ValidateRange(1,2)][int]$MixedChapter
 )
 $ErrorActionPreference = 'Stop'
 if ($Desktop) {
@@ -37,10 +38,10 @@ if (!(Test-Path -LiteralPath $exe -PathType Leaf)) {throw "Missing $exe"}
 $Output = (Resolve-Path -LiteralPath $Output).Path
 $summary = @()
 foreach ($case in $Cases) {
-    if ($case -notin 0,1,2,3,4,6,7,9,10,12,13,14,15,16,17,18,19,20,21,22,23,24,25) {throw "No case $case"}
+    if ($case -notin 0,1,2,3,4,6,7,9,10,12,13,14,15,16,17,18,19,20,21,22,23,24,25,27,28,29,30,31) {throw "No case $case"}
     $id = $case
     $name = 'Case' + $case
-    $folder = if ($id -in 6,7,21,22,25) { 'SavedPair' } else { $name }
+    $folder = if ($id -in 6,7,21,22,25) { 'SavedPair' } elseif ($id -in 30,31) { 'ArsenalPair' } else { $name }
     $dir = Join-Path $Output $folder
     [void][IO.Directory]::CreateDirectory($dir)
     $options = '-UserDir="' + $dir + '" -NoSplash -NoCrashDialog -NoAnalytics'
@@ -51,9 +52,11 @@ foreach ($case in $Cases) {
         # runs on wall time and silences the signal after counting frames.
         if (!($Audio -and $case -eq 15)) { $options += ' -benchmark -fps=30' }
     }
-    if ($case -in 6,7,21,22,25) { $options += ' -SFSaveTest' }
+    if ($case -in 6,7,21,22,25,30,31) { $options += ' -SFSaveTest' }
     if ($case -eq 25) { $options += ' -SFSelect' }
     if ($case -in 20,23) { $options += ' -SFChapter=2' }
+    $mixed = $case -eq 1 -and $PSBoundParameters.ContainsKey('MixedChapter')
+    if ($mixed) { $options += " -SFStyle=14 -SFChapter=$MixedChapter" }
     if ($case -eq 6) { $options += ' -SFQuality=1' }
     if ($case -eq 7) {
         if ($Cases -contains 6) { $options += ' -SFCheckQuality=1' }
@@ -76,6 +79,23 @@ foreach ($case in $Cases) {
     if ($sizes.Count -ne 1 -or $sizes[0] -ne ('{0}x{1}' -f $Width,$Height)) {
         Write-Warning ("Expected {0}x{1}. Captured {2}." -f $Width,$Height,($sizes -join ', '))
         $valid = $false
+    }
+    if ($mixed) {
+        foreach ($scene in 'coverage','march','defense5','report') {
+            if ($shots.Name -notcontains ($tag + $scene + '.png')) { $valid = $false }
+        }
+    }
+    if ($case -ge 27) {
+        $expected = switch ($case) {
+            27 { foreach ($n in 0..4) { foreach ($t in 9,92,171) { "walk${n}_$t" } } }
+            28 { 'picker','pair','chainPath','bladePath','chainGuide','bladeGuide','bladeHover','chain','blade','chainAim','bladeAim','compare' }
+            29 { foreach ($n in 0..2) { foreach ($t in 5,19,32,52,124,176,238,279) { "take${n}_$t" } } }
+            30 { 'writePass','writeFord' }
+            31 { 'readPass','readFord' }
+        }
+        foreach ($scene in $expected) {
+            if ($shots.Name -notcontains ($tag + $scene + '.png')) { $valid = $false }
+        }
     }
     if ($case -eq 3) {
         foreach ($mode in 'low','mid','high'){
@@ -126,6 +146,19 @@ foreach ($case in $Cases) {
     if ($Audio -and $case -ne 15) {
         $track=Get-Item -LiteralPath "$dir\Saved\SoundQA\Session.pcm" -ErrorAction SilentlyContinue
         if (!$track -or $track.Length -lt 32000 -or $track.LastWriteTime -lt $start.AddMilliseconds(-500)) { $valid=$false }
+        if ($mixed -or $case -in 28,29) {
+            $events=Get-Item -LiteralPath "$dir\Saved\SoundQA\Events.csv" -ErrorAction SilentlyContinue
+            if (!$events -or $events.LastWriteTime -lt $start.AddMilliseconds(-500)) { $valid=$false }
+            else {
+                $lines=Get-Content -LiteralPath $events.FullName
+                foreach ($effect in 'ArcStrike','BladeCast','BladeTurn') {
+                    if (!($lines -match ('^'+$effect+',[1-9][0-9]*$'))) {
+                        Write-Warning "Missing $effect in $name"
+                        $valid=$false
+                    }
+                }
+            }
+        }
     }
     if ($case -eq 12) {
         foreach ($scene in 'settings','guide_ice','enemy','controls','picker','short','upgrade','armed','selling','aim','exit','resume','edge') {

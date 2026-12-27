@@ -9,6 +9,8 @@ namespace Pine::Tests
     bool Benchmark(const Rules& Data);
     bool CheckCrossing(const Rules& Original,const Rules& Ford);
     bool CheckRules(const Rules& Data);
+    bool CheckArsenal(const Rules& Data);
+    bool CheckMotion(const Rules& Data);
     bool CheckCollapses(const Rules& Data);
     bool CheckTactics(const Rules& Data);
     bool FinalPosition(Pass& G,int Strategy);

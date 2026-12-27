@@ -9,7 +9,7 @@ namespace Pine
         T=0;Fast=false;NextSerial=1;Shop=0;
         ResetBoard(Initial);
         if(Preview){
-            constexpr int Kinds[]={0,1,1,2,0,0,2,1,0,1};
+            constexpr int Kinds[]={0,1,LightningTower,2,0,BladeTower,2,1,LightningTower,BladeTower};
             for(int i=0;i<Towers.Num();i++){
                 Tower& A=Towers[i];A.Kind=Kinds[i%SiteCount];A.Rank=i%3+1;
                 A.Path=A.Rank==3?1+(i%2):0;
@@ -27,7 +27,7 @@ namespace Pine
         static_cast<Plan&>(*this)=State;
         for(auto& A:Towers){A.Flash=0;A.Reload=0;A.Aim=P(0,-1);}
         Opening=static_cast<Plan&>(*this);
-        Sounds.Reset();Army.Reset();Fallen.Reset();LastThump=-1;Bolts.Reset();Patches.Reset();FX.Reset();Words.Reset();Undo.Reset();
+        Sounds.Reset();Army.Reset();Fallen.Reset();LastThump=-1;Bolts.Reset();Patches.Reset();Blades.Reset();Lightning.Reset();FX.Reset();Words.Reset();Undo.Reset();
         Compare=Sprint=Fighting=Hold=Casting=Armed=false;Selected=Hover=Inspect=SiteMenu=-1;Redo.Reset();Shop=0;End=Playing;Dirty=true;Store=true;
         LastBonus=LastKills=LastWounds=Credit=0;PreviewUpgrade=false;RaisedSite=-1;RaisedAt=-10;
         ArmSell=ConfirmStart=SpeedAt=GoalTime=LastStart=AfterWave=-10;
@@ -85,7 +85,7 @@ namespace Pine
     }
     void Pass::Pick(int Id)
     {
-        if(Id<0||Id>=3)return;
+        if(Id<0||Id>=TowerCount)return;
         Shop=Id;Selected=SiteMenu=Inspect=-1;Armed=true;Casting=false;ArmSell=ConfirmStart=-5;TipEnd=-1;Cue(Touch);
     }
     void Pass::SiteClick(int Id)
@@ -106,7 +106,7 @@ namespace Pine
     }
     void Pass::Choose(int Kind)
     {
-        if(Kind<0||Kind>=3)return;
+        if(Kind<0||Kind>=TowerCount)return;
         if(SiteMenu<0){
             if(Armed&&Kind==Shop){Cancel();Cue(Touch);}
             else Pick(Kind);
@@ -132,7 +132,7 @@ namespace Pine
         if(Coins<Type.Cost){Cue(Refuse);Exclaim(TEXT("还差 ")+N(Type.Cost-Coins)+TEXT(" 金币"),1.1,0xFFAE89);return;}
         Remember();
         A.Kind=Shop;A.Rank=1;A.Value=Type.Cost;A.Serial=NextSerial++;
-        A.Focus=Shop==1?Cluster:First;
+        A.Focus=Shop==1||Shop>=LightningTower?Cluster:First;
         A.Reload=.09;A.Aim=P(-.707,-.707);
         Coins-=Type.Cost;Dirty=true;TipEnd=-1;
         Pop(Sites[Id],Dust,C(Hues[Shop]),128,.43);
@@ -284,7 +284,7 @@ namespace Pine
         for(auto& A:Army)if(InBlast(A,Where)){
             double Factor=A.Slow>0?1.+Bonus:1.;
             if(A.Slow>0)CreditFrost(A,SkillDamage,SkillDamage*Factor);
-            DamageUnit(A,SkillDamage*Factor,3,-1,0,true,A.Pos-Where);
+            DamageUnit(A,SkillDamage*Factor,MeteorSource,-1,0,true,A.Pos-Where);
             A.Hurt=.23;
         }
         for(int i=Army.Num()-1;i>=0;i--)if(Army[i].HP<=0)Drop(i);
@@ -303,7 +303,7 @@ namespace Pine
         PreviewUpgrade=Selected>=0&&(In.Over==Action::Raise||In.Over==Action::SpecialA||In.Over==Action::SpecialB);
         Sprint=In.Down(EKeys::LeftShift)||In.Down(EKeys::RightShift);
         auto BuyId=[](int Id){
-            return Id>=20&&Id<23?Id-20:Id>=Action::Purchase&&Id<Action::Purchase+3?Id-Action::Purchase:-1;
+            return Id>=Action::Purchase&&Id<Action::Purchase+TowerCount?Id-Action::Purchase:ShopKind(Id);
         };
         if(SiteMenu>=0&&BuyId(In.Over)>=0)Inspect=BuyId(In.Over);
         if(In.Tap(EKeys::Tab)||In.Button==107){
@@ -327,7 +327,7 @@ namespace Pine
            (In.Pointer-RaisedPointer).SizeSquared()<16.*16.)return;
         int Number=In.Number();
         if(BuyId(In.Button)>=0)Number=BuyId(In.Button)+1;
-        if(Number>=1&&Number<=3){Choose(Number-1);return;}
+        if(Number>=1&&Number<=TowerCount){Choose(Number-1);return;}
         if(In.Right){Cancel(In.Over);return;}
         if(In.Tap(EKeys::G)||In.Button==27){Fast=!Fast;SpeedAt=T;Cue(Touch);return;}
         if(In.Tap(EKeys::Y)||In.Button==Action::Redo){Restore(true);return;}

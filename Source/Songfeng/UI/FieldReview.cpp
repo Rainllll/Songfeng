@@ -19,7 +19,7 @@ namespace
     {
         const auto& A=B.Towers[I];
         const P Foot=D.Project(At(B.Sites[I],23));
-        const P Head=D.Project(At(B.Sites[I],A.Kind<0?30.:A.Kind==2?265.:221.));
+        const P Head=D.Project(At(B.Sites[I],A.Kind<0?30.:TowerHeight(A.Kind)+12.));
         const double End=FMath::Min(Foot.Y+(A.Kind<0?0.:29.),D.H-155.);
         const bool Picked=I==Active,Flagged=I==Suggested;
         const Col Tint=Flagged?Gold:Picked?Mint:A.Kind>=0?C(Hues[A.Kind]):Sub;
@@ -71,7 +71,7 @@ namespace
         const double U=L+445;
         if(Matching||(Opening&&Swapped&&A.Kind>=0&&Index<SiteCount)){
             const auto& W=Matching?Now.Wave:Game.Notes.PreSale[Index];
-            D.Left((Matching?TEXT("本波伤害 "):TEXT("出售前伤害 "))+N(FMath::RoundToInt(W.Damage))+TEXT("    击败 ")+N(W.Kills),U,Y+37,19,Ivory);
+            D.Left((Matching?TEXT("本波伤害 "):TEXT("原塔伤害 "))+N(FMath::RoundToInt(W.Damage))+TEXT("    击败 ")+N(W.Kills),U,Y+37,19,Ivory);
             FString Secondary;
             if(A.Kind==2)
                 Secondary=TEXT("助碎冰 ")+N(W.Assists)+TEXT(" 次    增伤 +")+N(FMath::RoundToInt(W.Boost));
@@ -184,6 +184,6 @@ void FPassSession::DrawRetryHint(Pen& D)const
     }
     if(D.Zoomed||Game.Hover==RetrySite||Game.Selected>=0||Game.SiteMenu>=0)return;
     const auto& A=Game.Towers[RetrySite];
-    const auto P0=D.Project(At(Game.Sites[RetrySite],A.Kind<0?35.:A.Kind==2?263.:218.));
+    const auto P0=D.Project(At(Game.Sites[RetrySite],A.Kind<0?35.:TowerHeight(A.Kind)+10.));
     Beacon(D,P0,Time,Gold);
 }

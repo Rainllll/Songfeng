@@ -61,7 +61,7 @@ void FPassSession::Walkthrough(APassTable& Table)
                 }else for(const Zone& Area:Zones)if(Area.Id==Step.Id){
                     DemoTo=Area.Bounds.Center();
                     if(Step.Id==112)DemoTo+=P(88,10);
-                    if(Step.Id>=Action::Purchase&&Step.Id<Action::Purchase+3)DemoTo+=P(36,-37);
+                    if(Step.Id>=Action::Purchase&&Step.Id<Action::Purchase+TowerCount)DemoTo+=P(36,-37);
                     if(Step.Id>=Action::Target&&Step.Id<Action::Target+ModeCount)DemoTo+=P(6,5);
                     if(Step.Id==25)DemoTo+=P(-46,6);
                     if(Step.Id==26)DemoTo+=P(-55,5);

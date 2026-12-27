@@ -227,12 +227,12 @@ void FPassSession::Command(APassTable& Table)
             if(Id<0){NavId=Action::BookTab+BookIndex;NavMouse=Ctrl.Pointer;}
             Table.PlayCue(Touch);return;
         }
-        if(BookIndex==0&&(Ctrl.Tap(EKeys::Up)||Ctrl.Tap(EKeys::Down)||(Ctrl.Number()>0&&Ctrl.Number()<4))){
-            ReaderTower=Ctrl.Number()>0?Ctrl.Number()-1:(ReaderTower+(Ctrl.Tap(EKeys::Up)?2:1))%3;
+        if(BookIndex==0&&(Ctrl.Tap(EKeys::Up)||Ctrl.Tap(EKeys::Down)||(Ctrl.Number()>0&&Ctrl.Number()<=TowerCount))){
+            ReaderTower=Ctrl.Number()>0?Ctrl.Number()-1:(ReaderTower+(Ctrl.Tap(EKeys::Up)?TowerCount-1:1))%TowerCount;
             NavId=Action::GuideTower+ReaderTower;NavMouse=Ctrl.Pointer;
             Table.PlayCue(Touch);return;
         }
-        if(Id>=Action::GuideTower&&Id<Action::GuideTower+3){ReaderTower=Id-Action::GuideTower;Table.PlayCue(Touch);return;}
+        if(Id>=Action::GuideTower&&Id<Action::GuideTower+TowerCount){ReaderTower=Id-Action::GuideTower;Table.PlayCue(Touch);return;}
         if(Help||Esc||Ctrl.Right||Ctrl.Accept()||Id==110){Change(ReturnTo);Table.PlayCue(Touch);}
         return;
     case EViewPage::Title:{
@@ -329,8 +329,8 @@ void FPassSession::Command(APassTable& Table)
 void FPassSession::Frame(APassTable& Table,double Dt)
 {
     using namespace Pine;
-    if(Test==9||Test==13||Test==14||FieldTest()||CampaignTest())Dt=1./30.;
-    if(Test==10||Test==11)Dt=1./60.;
+    if(Test==9||Test==13||Test==14||FieldTest()||CampaignTest()||Test==28||Test==30||Test==31)Dt=1./30.;
+    if(Test==10||Test==11||Test==27||Test==29)Dt=1./60.;
     Time+=Dt;PageAge+=Dt;
     ReadControls(Table);
     if(!Prepared){
@@ -356,7 +356,7 @@ void FPassSession::Frame(APassTable& Table,double Dt)
         // The preview should show the recommended tower's range until a
         // different card is hovered. Never arm a purchase by doing this.
         if(RetrySite>=0&&Game.SiteMenu==RetrySite&&Game.Inspect<0&&
-           RetryButton>=Action::Purchase&&RetryButton<Action::Purchase+3)
+           RetryButton>=Action::Purchase&&RetryButton<Action::Purchase+TowerCount)
             Game.Inspect=RetryButton-Action::Purchase;
         View(Dt);
     }

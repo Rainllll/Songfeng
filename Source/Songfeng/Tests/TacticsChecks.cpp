@@ -73,7 +73,7 @@ namespace Pine::Tests
         EXPECT_FIELD(Predict.Hits==G.StrikeCount(Target)&&Predict.Boost>0);
         G.Cast(Target);
         EXPECT_FIELD(G.Notes.Impact.Hits==3&&G.Notes.Impact.Iced==2&&G.Kills==Predict.Kills);
-        EXPECT_FIELD(FMath::IsNearlyEqual(G.DamageBy[3],Predict.Damage,.001));
+        EXPECT_FIELD(FMath::IsNearlyEqual(G.DamageBy[MeteorSource],Predict.Damage,.001));
         EXPECT_FIELD(FMath::IsNearlyEqual(G.Notes.ShatterDamage,Predict.Boost,.001));
         EXPECT_FIELD(G.Towers[2].Wave.Assists==0&&G.Towers[4].Wave.Assists==2&&G.Combos==2);
         G.Selected=4;G.Sell(true);G.Pick(2);G.Build(4);

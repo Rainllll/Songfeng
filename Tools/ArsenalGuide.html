@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>烽起关山 · 引雷与回刃</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#f6d092;--txt:#fff4db;--soft:#abc2bf;--mint:#85e5c9;--line:#354b47;--serif:"STZhongsong","Songti SC","SimSun",serif}
+body{margin:0;background:radial-gradient(ellipse at 12% -35%,#204342,transparent 60%),#08191c;color:var(--txt);font:16px/1.5 "Microsoft YaHei","PingFang SC",sans-serif;min-height:100vh}
+main{width:min(94%,1490px);margin:auto;padding:clamp(16px,3.4vh,36px) 0 32px}
+header,.brand,nav,.base,.strip,.stillnav,footer{display:flex;align-items:center}
+header,.base,.strip,.stillnav,footer{justify-content:space-between}
+header{margin-bottom:clamp(14px,2.4vh,27px);gap:12px}
+.brand{gap:16px}
+.badge{width:46px;fill:#a44432;stroke:#ffc87d;stroke-width:1.6}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:var(--serif);font-weight:700}
+h1{font-size:clamp(26px,2.4vw,37px);letter-spacing:.1em}
+.version{font-size:13px;color:var(--gold);letter-spacing:.12em}
+nav{gap:6px}
+button,a{font:inherit;cursor:pointer;outline-offset:4px}
+a{color:var(--gold);text-decoration:none}
+button{border:none;background:transparent;color:inherit;padding:0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--mint)}
+nav button{padding:10px 21px;color:var(--soft);border-bottom:2px solid transparent;letter-spacing:.06em}
+nav button[aria-pressed=true]{background:linear-gradient(transparent,#eac08314);border-color:var(--gold);color:var(--gold)}
+nav button:hover,a:hover{color:white}
+section{display:grid;grid-template-columns:minmax(0,1fr) minmax(316px,26%);border:1px solid #536660;background:#0f2526;box-shadow:0 14px 32px #0002}
+figure{margin:0;align-self:stretch;display:flex;position:relative;background:#030c0d;align-items:center;justify-content:center}
+video,#still{display:block;width:100%;aspect-ratio:16/9;max-height:71vh;object-fit:contain;background:#030c0d}
+[hidden]{display:none!important}
+#zoom{position:relative;width:100%;min-width:0;max-width:126.22vh}#still{cursor:zoom-in}
+#zoom i{position:absolute;pointer-events:none;background:#0c2427f5;color:#ecc5ff;border:1px solid currentColor;box-shadow:0 3px 10px #06151680;font-size:clamp(12px,1.05vw,16px);font-style:normal;font-weight:bold;line-height:1.45;padding:4px 9px;border-radius:4px;white-space:nowrap}
+#bolt{transform:translate(-100%,-50%)}
+#zoom #blade{color:var(--mint);transform:translateY(-50%)}
+#zoom i::after{content:"";position:absolute;border:6px solid transparent;top:calc(50% - 6px)}
+#zoom #bolt::after{border-left-color:currentColor;left:100%}
+#zoom #blade::after{border-right-color:currentColor;right:100%}
+@media(max-width:600px){#zoom i{font-size:10px;padding:2px 4px}}
+aside{display:flex;flex-direction:column;justify-content:center;padding:clamp(16px,1.9vw,30px);gap:clamp(12px,2vh,23px);border-left:1px solid var(--line)}
+.tag{font-size:13px;color:var(--gold);letter-spacing:.12em}
+h2{font-size:clamp(24px,1.9vw,30px);margin:4px 0 6px;letter-spacing:.055em}
+#description{font-size:15px;line-height:1.75;color:var(--soft)}
+#chapters{display:grid;gap:6px}
+.chapter{display:flex;text-align:left;align-items:center;gap:14px;padding:clamp(8px,1.3vh,15px) 12px;border-left:3px solid transparent;background:#173031}
+.chapter:hover,.chapter[aria-current=true]{background:#20413e}
+.chapter[aria-current=true]{border-left-color:var(--tone)}
+.chapter strong,.chapter span,.chapter em{display:block}
+.chapter em{color:var(--tone);font-style:normal;letter-spacing:.03em;font-variant-numeric:tabular-nums;font-size:14px}
+.chapter strong{color:var(--txt);font-weight:600}
+.chapter small{display:block;color:var(--soft);font-size:13px;margin-top:2px}
+#usage{color:#a4c3bf;font-size:14px;line-height:1.65}
+.stillnav{gap:12px}
+.stillnav button{padding:7px 12px;border:1px solid #58766c;border-radius:3px}
+.stillnav button:hover{border-color:var(--gold)}
+.stillnav span{color:var(--soft);font-size:14px}
+.base{border:1px solid var(--line);border-top:0;font-size:14px;color:var(--soft);padding:12px 18px;gap:12px}
+.base a{white-space:nowrap}
+.strip{margin:clamp(19px,3vh,32px) 0 14px;gap:12px}
+h3{font-size:20px;letter-spacing:.08em;color:var(--txt)}
+.strip span{font-size:14px;color:var(--soft)}
+#gallery{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(8px,1.1vw,16px)}
+.card{border:1px solid var(--line);overflow:hidden;text-align:left;background:#102627;position:relative;border-radius:3px}
+.card[aria-current=true],.card:hover{border-color:var(--gold);color:var(--gold)}
+.card img{width:100%;aspect-ratio:16/9;display:block;object-fit:cover}
+.card span{display:block;font-size:clamp(13px,1.07vw,16px);padding:9px 10px}
+footer{font-size:13px;gap:16px;color:#8aa6a2;margin-top:20px}
+kbd{color:var(--txt);font:inherit;padding:1px 6px;border:1px solid #4b6562;border-radius:4px}
+@media(max-width:1050px){section{grid-template-columns:1fr}aside{display:block;padding:18px;border:0}#chapters{margin:14px 0;grid-template-columns:repeat(auto-fit,minmax(158px,1fr))}.chapter{display:block}.stillnav{margin-top:18px}.version{display:none}#gallery{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:680px){main{width:94%}header,.strip,footer{align-items:stretch;flex-direction:column}.brand{gap:10px}.badge{width:35px}.version{display:inline;margin-left:auto;font-size:11px}nav{gap:0}nav button{flex:1;padding:9px 0;font-size:15px}.base{font-size:13px;padding:10px 12px}.strip{gap:4px}.strip span,footer{font-size:13px}#gallery{grid-template-columns:repeat(2,minmax(0,1fr))}#chapters{display:grid;grid-template-columns:1fr}#chapters .chapter{display:flex}.chapter small{font-size:13px}h2{font-size:23px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand">
+<svg viewBox="0 0 48 55" class="badge" aria-hidden="true">
+<path d="M24 1L46 9V33L24 53L2 33V9Z"/><path fill="#ffdc98" stroke="none" d="M10 14h6v5h5v-5h6v5h5v-5h6v11h-3l3 8h-9v-3a5 5 0 0 0-10 0v3h-9l3-8h-3Z"/><path fill="#ffdc98" stroke="none" d="M21 33h6l3 5-6 6-6-6Z"/>
+</svg>
+<h1>烽起关山</h1><span class="version">V0.6.0</span>
+</div>
+<nav aria-label="演示内容"><button>新塔实战</button><button>行军对比</button><button>布防图解</button></nav>
+</header>
+<section aria-label="游戏实录">
+<figure>
+<video id="movie" preload="metadata" playsinline controls aria-label="烽起关山实机演示"></video>
+<a id="zoom" hidden target="_blank" rel="noopener"><img id="still" alt=""><i id="bolt" hidden></i><i id="blade" hidden></i></a>
+</figure>
+<aside>
+<div><div id="label" class="tag"></div><h2 id="name"></h2><p id="description"></p></div>
+<div id="chapters"></div>
+<div class="stillnav" hidden><button id="prev" aria-label="上一张">← 上一张</button><span id="number"></span><button id="next" aria-label="下一张">下一张 →</button></div>
+<p id="usage"></p>
+</aside>
+</section>
+<div class="base"><span id="note"></span><a id="open" target="_blank" rel="noopener"></a></div>
+<div class="strip"><h3>开局试一试</h3><span>两座共需 202 金　·　点击图片查看塔位、弹道与数值</span></div>
+<div id="gallery"></div>
+<footer><span>游戏内按 <kbd>4</kbd> 选引雷、<kbd>5</kbd> 选回刃，<kbd>空格</kbd> 战术暂停，<kbd>H</kbd> 查图鉴。</span><span>UE 5.8 实机录制　·　仅使用本地文件</span></footer>
+</main>
+<script>
+const byId=id=>document.getElementById(id)
+const movie=byId('movie'), zoom=byId('zoom'), still=byId('still'), cuts=byId('chapters')
+const menu=Array.from(document.querySelectorAll('nav button'))
+const pages=[
+  {
+    name:'引雷与回刃', label:'武备演示　/　15 秒', file:'引雷塔与回刃塔.mp4', poster:'寒川渡六人连雷.png',
+    description:'看雷光跨过两路，再看飞轮从长队中折返。点击下方任一镜头即可播放。',
+    usage:'战斗中按空格暂停再点塔，可提前看传导顺序和飞轮走向。',
+    note:'两关实景，预设三级塔和敌阵。攻击、移动和伤害使用游戏规则。',
+    cuts:[
+      [0,'引雷塔 · 连城','寒川渡，跨路击中 6 人','#dfb6ff'],
+      [5,'回刃塔 · 阔刃','松风关，穿甲后折返再斩','#91e7cb'],
+      [10,'聚霆与反锋','巨像来袭，强化首击与回程','#f4cd86']
+    ]
+  },
+  {
+    name:'兵过松风关', label:'行军对比　/　15 秒', file:'行军动作对比.mp4', poster:'行军对比画面.png',
+    description:'上排为原动作，下排为新动作。留意步兵落脚和肩膀反向摆动的节奏。',
+    usage:'选择 0.5 倍速，能看清疾行兵腾空和巨像落地后的回弹。',
+    note:'相同机位和路线，同步播放新旧动作。可在播放器菜单里调整速度。',
+    cuts:['步兵换重心','疾行兵蹬地','甲兵过桥','巨像迈步','队列转弯'].map((name,i)=>[i*3,name,'','#92dfcb'])
+  }
+]
+const shots=[
+  ['五塔建造菜单','五塔建造','从空地开始','点击路边的加号，弹窗上方会显示塔位编号。把鼠标停在第四或第五张卡上，可以先看覆盖长度。','也可以按数字 4、5 选塔，再点击空位。'],
+  ['松风关第一波','松风关开局','左弯与直道','3 号位在左侧大弯内，放引雷塔。它右上方的 5 号位放回刃塔，朝中间直道投出飞轮。','本次实测第一波全歼 11 人，剩余 151 金，城防 12/12。'],
+  ['寒川渡第一波','寒川渡开局','守住汇合口','在汇合口下方的 8 号位放引雷塔，上方的 7 号位放回刃塔。两座塔能照看从不同桥过来的兵。','本次实测第一波全歼 14 人，剩余 214 金，城防 12/12。'],
+  ['引雷传导预览','传导顺序','先看紫色数字','战斗中按空格再点引雷塔。数字 1 是首个目标，后续数字表示下一次跳跃。雷电能跳到首击射程外的敌人。','默认优先选密集的队伍。切换攻击优先级后预览会更新。'],
+  ['回刃往返预览','飞轮去回程','看青线与金线','战斗中按空格再点回刃塔。青箭头指向出手方向，金箭头指向折返方向。每程对同一名敌人最多命中一次。','预览按当前队形测算。实际发射时会重新瞄准，敌人的位置可能改变。'],
+  ['引雷塔图鉴','引雷塔专精','引雷塔 · 106 金','二级花费 82 金。三级再花 132 金，可选「连城」最多连击 6 人，或「聚霆」将空余跳数转为首击增伤。','聚霆只有一个目标时，首击加成 105%。按 H 打开图鉴后按 4 查看。'],
+  ['回刃塔图鉴','回刃塔专精','回刃塔 · 96 金','二级花费 76 金。三级再花 118 金，可选「阔刃」加宽刃面并无视护甲，或「反锋」使回程伤害增加 90%。','试试用霜塔把敌人留在回程路径上。按 H 打开图鉴后按 5 查看。']
+]
+let mode=-1,photo=0
+function mark(group,i,attr='aria-current'){
+  Array.from(group).forEach((item,k)=>item.setAttribute(attr,k===i?'true':'false'))
+}
+function showCut(){
+  if(mode===2)return
+  const i=pages[mode].cuts.filter(c=>c[0]<=movie.currentTime+.001).length-1
+  mark(cuts.children,Math.max(i,0))
+}
+function present(i,j=photo){
+  const changed=mode!==i
+  if(changed)movie.pause()
+  mode=i
+  mark(menu,i,'aria-pressed')
+  const image=i===2, data=pages[i], link=byId('open')
+  movie.hidden=image
+  zoom.hidden=!image
+  cuts.hidden=image
+  document.querySelector('.stillnav').hidden=!image
+  if(image){
+    photo=(j+shots.length)%shots.length
+    const [file,title,heading,desc,tip]=shots[photo]
+    still.src=zoom.href=link.href=file+'.png'
+    still.alt=title
+    const pins={1:[[3,35,57],[5,53,47]],2:[[8,64,55],[7,71,34]]}[photo]
+    const labels=['bolt','blade']
+    labels.forEach((id,k)=>{
+      const pin=byId(id)
+      pin.hidden=!pins
+      if(!pins)return
+      const [site,x,y]=pins[k]
+      pin.textContent=site+' 号 · '+(k?'回刃':'引雷')
+      pin.style.left=x+'%'
+      pin.style.top=y+'%'
+    })
+    link.textContent='查看原图 ↗'
+    byId('label').textContent='布防图解　/　'+title
+    byId('name').textContent=heading
+    byId('description').textContent=desc
+    byId('usage').textContent=tip
+    byId('number').textContent=(photo+1)+' / '+shots.length
+    byId('note').textContent='按左右方向键翻页。点击大图可在新标签页放大查看。'
+  }else if(changed){
+    zoom.removeAttribute('href')
+    movie.poster=data.poster||''
+    movie.src=data.file
+    movie.load()
+    link.href=data.file
+    link.textContent='打开视频 ↗'
+    for(const key of ['name','description','usage','note','label'])byId(key).textContent=data[key]
+    cuts.replaceChildren()
+    data.cuts.forEach(([t,title,desc,color])=>{
+      const btn=document.createElement('button')
+      btn.className='chapter'
+      btn.style.setProperty('--tone',color)
+      btn.innerHTML='<em>00:'+String(t).padStart(2,'0')+'</em><span><strong>'+title+'</strong><small>'+desc+'</small></span>'
+      btn.onclick=()=>{movie.currentTime=t;movie.play().catch(()=>{byId('note').textContent='请点击右侧链接，用本机播放器观看。'})}
+      cuts.append(btn)
+    })
+    showCut()
+  }
+  mark(gallery.children,image?photo:-1)
+}
+const gallery=byId('gallery')
+shots.forEach(([file,title],i)=>{
+  const btn=document.createElement('button')
+  btn.className='card'
+  btn.innerHTML='<img loading="lazy" alt="" src="'+file+'.png"><span>'+title+'</span>'
+  btn.onclick=()=>{
+    present(2,i)
+    if(document.querySelector('figure').getBoundingClientRect().top<0)window.scrollTo(0,0)
+  }
+  gallery.append(btn)
+})
+menu.forEach((btn,i)=>btn.onclick=()=>present(i))
+byId('prev').onclick=()=>present(2,photo-1)
+byId('next').onclick=()=>present(2,photo+1)
+window.addEventListener('keydown',e=>{
+  if(mode!==2||e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return
+  e.preventDefault()
+  present(2,photo+(e.key==='ArrowLeft'?-1:1))
+})
+movie.addEventListener('timeupdate',showCut)
+movie.addEventListener('error',()=>{if(mode!==2)byId('note').textContent='如果浏览器不能播放，请使用右侧链接打开 MP4。'})
+present(0)
+</script>
+</body>
+</html>

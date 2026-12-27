@@ -119,14 +119,14 @@ void FPassSession::CheckField(APassTable& Table)
             const auto Preview=B.Forecast(B.Ground);
             OK=B.Casting&&Preview.Iced>0&&B.Hold;
             LastState=Preview.Iced;LastTaken=Preview.Kills;VerifyNumber=Preview.Damage;
-            Verification={Preview.Hits,int32(FMath::RoundToInt((B.DamageBy[3]+Preview.Damage)*100.))};
+            Verification={Preview.Hits,int32(FMath::RoundToInt((B.DamageBy[MeteorSource]+Preview.Damage)*100.))};
             UE_LOG(LogTemp,Display,TEXT("PINE_FIELD aiming hits=%d shatters=%d kills=%d damage=%.4f"),Preview.Hits,LastState,LastTaken,VerifyNumber);
             Capture(TEXT("preview"));Press();break;
         }
         case 3:
             OK=!B.Casting&&B.Hold&&B.Notes.Impact.Iced==LastState&&B.Notes.Impact.Kills==LastTaken&&
                 FMath::IsNearlyEqual(B.Notes.Impact.Damage,VerifyNumber,.01)&&B.Notes.Impact.Hits==Verification[0]&&
-                FMath::RoundToInt(B.DamageBy[3]*100.)==Verification[1]&&B.Casts==1&&
+                FMath::RoundToInt(B.DamageBy[MeteorSource]*100.)==Verification[1]&&B.Casts==1&&
                 B.Towers[4].Wave.Assists==B.Combos-B.Opening.Combos;
             Capture(TEXT("impact"));Away();Key(EKeys::Tab);break;
         case 4: Key(EKeys::Tab,false);OK=B.Compare;Capture(TEXT("assist"));break;
@@ -184,12 +184,28 @@ void FPassSession::CheckField(APassTable& Table)
                 B.Towers[2].Serial!=B.Opening.Towers[2].Serial&&B.Opening.Encode(B)==Verification;
             Click(25);break;
         case 19: OK=!B.Hold;Away();break;
-        case 20:
+        case 20:{
             if(WaitReport())return;
+            // Phase 16 checked the exact value at the instant of sale.
+            // The original cannon still owns its shell and burning ground.
+            // Reconcile both damage pools and every kill against the wave.
+            const auto& Sold=B.Notes.PreSale[2];
+            double Artillery=Sold.Damage;
+            int Defeated=Sold.Kills;
+            for(const auto& A:B.Towers){
+                if(A.Kind==1)Artillery+=A.Wave.Damage;
+                if(A.Kind>=0)Defeated+=A.Wave.Kills;
+            }
+            const double Shells=B.DamageBy[1]-B.Opening.DamageBy[1];
+            const double Ice=B.DamageBy[2]-B.Opening.DamageBy[2];
+            UE_LOG(LogTemp,Display,TEXT("PINE_SALE original=%.3f final=%.3f artillery=%.3f/%.3f replacement=%.3f/%.3f kills=%d/%d"),
+                VerifyNumber,Sold.Damage,Artillery,Shells,B.Towers[2].Wave.Damage,Ice,Defeated,B.Kills-B.Opening.Kills);
             OK=B.End==Defeat&&B.Towers[2].Kind==2&&B.Opening.Towers[2].Is(1,1)&&
-                Lesson.Site==2&&Lesson.Action==Adjustment::Target&&B.Notes.PreSale[2].Damage==VerifyNumber&&
-                Saved.Encode(B)==Verification&&Records.Wins==0;
+                Lesson.Site==2&&Lesson.Action==Adjustment::Target&&Sold.Damage>VerifyNumber&&
+                FMath::IsNearlyEqual(Artillery,Shells,.001)&&FMath::IsNearlyEqual(B.Towers[2].Wave.Damage,Ice,.001)&&
+                Defeated==B.Kills-B.Opening.Kills&&Saved.Encode(B)==Verification&&Records.Wins==0;
             LastTaken=B.Coins;Capture(TEXT("changed"));Click(Action::Review);break;
+        }
         case 21: OK=ReviewingStart&&ReviewSite==2;Away();break;
         case 22:
             OK=ReviewField&&ReviewField->Encode(B)==Verification&&B.Coins==LastTaken;

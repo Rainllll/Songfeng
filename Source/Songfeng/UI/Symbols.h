@@ -4,7 +4,7 @@
 namespace Pine::UI
 {
     // Scalable miniature portraits. The roofs, artillery bands and crystal
-    // facets repeat the visual cues of the three models on the road.
+    // facets repeat the visual cues of the tower models on the road.
     inline void Portrait(Pen& D,P O,int Kind,double R)
     {
         auto Q=[&](double X,double Y){return O+P(X,Y)*R;};
@@ -17,6 +17,8 @@ namespace Pine::UI
         Col Hue=C(Hues[Kind]),Edge=C(0x754A2A),Ridge=C(0xFFE19A);
         Col Body=Kind==0?C(0xAE3B26):Kind==1?C(0x314F79):C(0x1C8296);
         Col Side=Kind==0?C(0x522828):Kind==1?C(0x1A2948):C(0x11465B);
+        if(Kind==LightningTower){Body=C(0x7D49AC);Side=C(0x38274F);}
+        if(Kind==BladeTower){Body=C(0x28986D);Side=C(0x144A47);}
         D.Dot(Q(0,.07),R*.96,Alpha(Dark,.8f),12);
         D.Dot(O,R*.95,Mix(Dark,Hue,.15f),12);
         D.Dot(O,R*.90,Mix(Dark,Hue,.045f),12);
@@ -59,6 +61,21 @@ namespace Pine::UI
             D.Dot(Tube(1.03,-.04),.24*R,C(0x192239),12);
             D.Dot(Tube(1.05,-.06),.16*R,Dark,12);
             D.Dot(Q(-.36,-.03),R*.19,Hue,10);D.Dot(Q(-.36,-.03),R*.10,Side,8);
+        }else if(Kind==LightningTower){
+            D.Dot(Q(0,-.35),R*.66,Mix(Dark,Hue,.20f),12);
+            D.Dot(Q(0,-.36),R*.47,Mix(Dark,Hue,.39f),12);
+            for(double Sign:{-1.,1.}){
+                Bar(Sign*.36,.13,Sign*.72,-.18,.13,Ridge);
+                Bar(Sign*.72,-.18,Sign*.58,-.63,.089,Gold);
+                for(int J=0;J<3;++J)Bar(Sign*(.54-J*.03),-.25-.12*J,Sign*(.8-J*.03),-.32-.12*J,.075,J==1?Ridge:Hue);
+                D.Dot(Q(Sign*.56,-.66),R*.096,Ivory,7);
+            }
+            Emblem(D,Q(0,-.38),Kind,.64*R);
+        }else if(Kind==BladeTower){
+            D.Dot(Q(0,-.27),R*.74,Side,12);
+            D.Dot(Q(0,-.27),R*.57,Ridge,14);
+            D.Dot(Q(0,-.27),R*.48,Dark,12);
+            Emblem(D,Q(0,-.27),Kind,.87*R);
         }else{
             D.Dot(Q(0,-.35),.56*R,Alpha(Blue,.2f),14);
             for(double Sign:{-1.,1.}){

@@ -1,4 +1,5 @@
 #include "Battle/Battle.h"
+#include "Battle/Stride.h"
 
 namespace Pine
 {
@@ -44,6 +45,13 @@ namespace Pine
             Source.Wave.Damage+=Applied;
             if(A.Kind==3)Source.Wave.BossDamage+=Applied;
             if(A.HP<=0){Source.Kills++;Source.Wave.Kills++;}
+        }else if(Opening.Towers.IsValidIndex(Site)&&Maker>0&&Opening.Towers[Site].Serial==Maker){
+            // A shot launched before selling belongs to the original tower
+            // shown in the after-action review, including its return pass.
+            auto& Sold=Notes.PreSale[Site];
+            Sold.Damage+=Applied;
+            if(A.Kind==3)Sold.BossDamage+=Applied;
+            if(A.HP<=0)++Sold.Kills;
         }
         if(A.Kind==3 && !A.Angry && A.HP>0 && A.HP<=A.MaxHP*RageThreshold){
             A.Angry=true;Shake=.21;
@@ -128,6 +136,8 @@ namespace Pine
             if(!A.Wave.BossShots)A.Wave.FirstBossShot=Elapsed;
             ++A.Wave.BossShots;
         }
+        if(A.Kind==LightningTower){Chain(Id,Target);return;}
+        if(A.Kind==BladeTower){ThrowBlade(Id,Target);return;}
         const double Flight=A.Kind==0?.11:A.Kind==1?.36:.18;
         const P Goal=Locate(TargetUnit.Dist+Flight*TargetUnit.Pace(*this),TargetUnit.Entry)+
             P(-TargetUnit.Direction.Y,TargetUnit.Direction.X)*TargetUnit.Lane;
@@ -139,11 +149,11 @@ namespace Pine
         const P Source=Sites[Id]+A.Aim*(A.Kind==1?58:A.Kind==0?47:0);
         Bolts.Add({Source,Goal,165.+20.*A.Rank+(A.Kind==2?47:0),0,Flight,Id,A.Serial,A.Kind,A.Path,TargetUnit.Tag,Force});
     }
-    void Pass::AimTower(int Id,double Dt)
+    int Pass::TargetFor(int Id)const
     {
-        auto& A=Towers[Id];if(A.Kind<0)return;
-        A.Reload-=Dt;A.Flash-=Dt;A.Tracking=-1;
-        double R2=FMath::Square(Reach(Id));
+        if(!Towers.IsValidIndex(Id)||Towers[Id].Kind<0)return -1;
+        const auto& A=Towers[Id];
+        const double R2=FMath::Square(Reach(Id));
         int Wanted=-1;double Highest=-DBL_MAX;
         for(int k=0;k<Army.Num();k++){
             const auto& Target=Army[k];
@@ -154,11 +164,24 @@ namespace Pine
             if(A.Focus==Heavy)RankValue+=Target.MaxHP*Len/30.;
             if(A.Focus==Swift)RankValue+=Troops[Target.Kind].Speed*Len/25.;
             if(A.Focus==Cluster){
-                const double R=A.Is(2,1)?220.:166.;
-                for(const auto& Other:Army)if((Other.Pos-Target.Pos).SizeSquared()<=R*R)RankValue+=Len;
+                if(A.Kind==LightningTower){
+                    int Route[ChainLimit];
+                    RankValue+=Len*ChainPath(Id,k,Route);
+                }else if(A.Kind==BladeTower)RankValue+=Len*BladeCount(Id,Target);
+                else{
+                    const double R=A.Is(2,1)?220.:166.;
+                    for(const auto& Other:Army)if(Other.HP>0&&(Other.Pos-Target.Pos).SizeSquared()<=R*R)RankValue+=Len;
+                }
             }
             if(RankValue>Highest){Wanted=k;Highest=RankValue;}
         }
+        return Wanted;
+    }
+    void Pass::AimTower(int Id,double Dt)
+    {
+        auto& A=Towers[Id];if(A.Kind<0)return;
+        A.Reload-=Dt;A.Flash-=Dt;A.Tracking=-1;
+        const int Wanted=TargetFor(Id);
         if(Wanted<0)return;
         const Mob& Enemy=Army[Wanted];A.Tracking=Enemy.Tag;
         const double Lead=A.Kind==1?.36:.1;
@@ -169,6 +192,7 @@ namespace Pine
         A.Reload=Cycle(Id);A.Flash=.145;
         FireAt(Id,Wanted,1.);
         if(A.Is(0,1)){
+            const double R2=FMath::Square(Reach(Id));
             int Spare[2]={-1,-1};
             for(int k=0;k<Army.Num();k++){
                 const auto& M=Army[k];
@@ -178,7 +202,8 @@ namespace Pine
             }
             for(int k:Spare)if(k>=0)FireAt(Id,k,.65);
         }
-        CueAt(A.Kind==0?Fire:A.Kind==1?Cannon:RayHit,Sites[Id],A.Rank);
+        constexpr Sfx Volley[TowerCount]={Fire,Cannon,RayHit,ArcStrike,BladeCast};
+        CueAt(Volley[A.Kind],Sites[Id],A.Rank);
     }
     void Pass::TickBattle(double Dt)
     {
@@ -199,6 +224,7 @@ namespace Pine
             auto& B=Bolts[i];B.Time+=Dt;
             if(B.Time>=B.Duration){Hit(B);Bolts.RemoveAtSwap(i,1,EAllowShrinking::No);}
         }
+        if(Blades.Num())MoveBlades(Dt);
         for(int j=Army.Num()-1;j>=0;--j){
             Mob& A=Army[j];
             if(A.HP<=0){Drop(j);continue;}
@@ -206,8 +232,8 @@ namespace Pine
             const double Previously=A.Dist;
             A.Dist+=A.Pace(*this)*Dt;
             if(!Dry&&!Preview){
-                const double Pace=A.Kind==3?107.:A.Kind==1?53.:68.;
-                if(int(Previously/Pace)!=int(A.Dist/Pace))CueAt(A.Kind==3?GiantStep:Step,A.Pos);
+                const Motion::Stride Steps(A);
+                if(Steps.Landing(Previously)!=Steps.Landing(A.Dist))CueAt(A.Kind==3?GiantStep:Step,A.Pos);
             }
             A.Direction=PathDirection(A.Dist,A.Entry);
             A.Pos=Locate(A.Dist,A.Entry)+P(-A.Direction.Y,A.Direction.X)*A.Lane;
@@ -228,6 +254,8 @@ namespace Pine
             }
         }
         for(int j=0;j<Towers.Num();j++)AimTower(j,Dt);
+        // Instant strikes resolve before the wave or this tick can finish.
+        for(int j=Army.Num()-1;j>=0;--j)if(Army[j].HP<=0.)Drop(j);
         if(Spawned==Targets()&&Army.IsEmpty())FinishWave();
     }
     void Pass::FinishWave()
@@ -237,7 +265,7 @@ namespace Pine
         LastBonus=Waves[Round].Bonus;Coins+=LastBonus;
         ++Round;Compare=Sprint=Fighting=Hold=Casting=Armed=false;
         SiteMenu=Inspect=RaisedSite=-1;RaisedAt=-10;Redo.Reset();ArmSell=-5;
-        Bolts.Reset();Patches.Reset();Undo.Reset();
+        Bolts.Reset();Patches.Reset();Blades.Reset();Undo.Reset();
         for(auto& A:Towers){A.Flash=A.Reload=0;A.Tracking=-1;}
         AfterWave=T;Shake=0;Selected=-1;TipEnd=-1;Store=true;
         if(Round>=Waves.Num()){
@@ -251,6 +279,10 @@ namespace Pine
     {
         Shake=FMath::Max(0.,Shake-Dt);
         if(Fallen.Num())StepFallen(Dt);
+        if(!Hold)for(int i=Lightning.Num()-1;i>=0;--i){
+            auto& Arc=Lightning[i];Arc.Age+=Dt;
+            if(Arc.Age>=.225+Arc.Hop*.016)Lightning.RemoveAtSwap(i,1,EAllowShrinking::No);
+        }
         for(int i=FX.Num()-1;i>=0;i--){
             auto& V0=FX[i];V0.Age+=Dt;
             if(V0.Age>=V0.Lifetime)FX.RemoveAtSwap(i,1,EAllowShrinking::No);
@@ -284,7 +316,7 @@ namespace Pine
     }
     FString Pass::Audit()const
     {
-        return FString::Printf(TEXT("wave=%d hp=%d kills=%d leaked=%d casts=%d combos=%d coins=%d stars=%d dmg=%.0f,%.0f,%.0f,%.0f"),
-        Round,Lives,Kills,Leaked,Casts,Combos,Coins,Rating(),DamageBy[0],DamageBy[1],DamageBy[2],DamageBy[3]);
+        return FString::Printf(TEXT("wave=%d hp=%d kills=%d leaked=%d casts=%d combos=%d coins=%d stars=%d dmg=%.0f,%.0f,%.0f,%.0f chain=%.0f blade=%.0f"),
+        Round,Lives,Kills,Leaked,Casts,Combos,Coins,Rating(),DamageBy[0],DamageBy[1],DamageBy[2],DamageBy[MeteorSource],DamageBy[LightningTower],DamageBy[BladeTower]);
     }
 }

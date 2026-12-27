@@ -92,8 +92,8 @@ namespace Pine
             Wave.Schedule();
             Waves.Add(MoveTemp(Wave));
         }
-        if(!Shared->TryGetArrayField(TEXT("towers"),A)||A->Num()!=3)return false;
-        for(int i=0;i<3;i++){
+        if(!Shared->TryGetArrayField(TEXT("towers"),A)||A->Num()!=TowerCount)return false;
+        for(int i=0;i<TowerCount;i++){
             if((*A)[i]->Type!=EJson::Object)return false;
             const auto& O=(*A)[i]->AsObject();Weapon& W=Types[i];
             W.Name=Word(O,TEXT("name"),TEXT("塔"));
@@ -166,36 +166,44 @@ namespace Pine
         return Span/100.;
     }
 
-    void Plan::DamageShares(int (&Out)[4])const
+    void Plan::DamageShares(int (&Out)[DamageCount])const
     {
         // Largest remainder rounding. Raw damage and progress bars retain full precision.
         double Total=0;
         for(double Amount:DamageBy)Total+=Amount;
-        double Fractions[4]{};
+        double Fractions[DamageCount]{};
         int Left=Total>0?100:0;
-        for(int i=0;i<4;i++){
+        for(int i=0;i<DamageCount;i++){
             const double Exact=Total>0?100.*DamageBy[i]/Total:0.;
             Out[i]=FMath::FloorToInt(Exact);
             Fractions[i]=Exact-Out[i];Left-=Out[i];
         }
         for(int n=0;n<Left;n++){
             int Top=0;
-            for(int i=1;i<4;i++)if(Fractions[i]>Fractions[Top])Top=i;
+            for(int i=1;i<DamageCount;i++)if(Fractions[i]>Fractions[Top])Top=i;
             ++Out[Top];Fractions[Top]=-1.;
         }
     }
 
     TArray<int32> Plan::Encode(const Rules& R)const
     {
-        TArray<int32> Buffer={2,R.Version,Round,Lives,Coins,Kills,Leaked,Casts,Combos,NextSerial,int(FMath::RoundToInt(CD*1000))};
-        for(int i=0;i<4;i++)Buffer.Append({Down[i],Through[i],int(FMath::RoundToInt(DamageBy[i]))});
+        // Retain the v2 wire layout for legacy plans. Its fourth damage
+        // value is meteor fire. v3 inserts two amounts before the site list.
+        const bool Extended=DamageBy[LightningTower]>=.5||DamageBy[BladeTower]>=.5||
+            Towers.ContainsByPredicate([](const Tower& A){return A.Kind>=LightningTower;});
+        TArray<int32> Buffer={Extended?3:2,R.Version,Round,Lives,Coins,Kills,Leaked,Casts,Combos,NextSerial,int(FMath::RoundToInt(CD*1000))};
+        for(int i=0;i<4;i++)Buffer.Append({Down[i],Through[i],int(FMath::RoundToInt(DamageBy[i==3?MeteorSource:i]))});
+        if(Extended)for(int Kind=LightningTower;Kind<TowerCount;++Kind)Buffer.Add(FMath::RoundToInt(DamageBy[Kind]));
         for(const Tower& Tower0:Towers)Buffer.Append({Tower0.Kind,Tower0.Rank,Tower0.Path,Tower0.Focus,Tower0.Value,Tower0.Serial,Tower0.Kills,int(FMath::RoundToInt(Tower0.Dealt))});
         return Buffer;
     }
     bool Plan::Decode(const TArray<int32>& B,const Rules& R)
     {
-        if(B.Num()!=23+8*R.Sites.Num()||B[0]!=2||B[1]!=R.Version)return false;
-        for(int i=2;i<23;i++)if(B[i]<0||B[i]>100000000)return false;
+        if(B.Num()<23||(B[0]!=2&&B[0]!=3)||B[1]!=R.Version)return false;
+        const bool Extended=B[0]==3;
+        const int FirstSite=Extended?25:23;
+        if(B.Num()!=FirstSite+8*R.Sites.Num())return false;
+        for(int i=2;i<FirstSite;i++)if(B[i]<0||B[i]>100000000)return false;
         if(B[2]>=R.Waves.Num()||B[3]<1||B[3]>R.MaxLives||B[9]<=0||B[10]>R.SkillDelay*1000+1)return false;
         Plan Loaded;
         Loaded.Round=B[2];Loaded.Lives=B[3];Loaded.Coins=B[4];Loaded.Kills=B[5];Loaded.Leaked=B[6];
@@ -205,20 +213,24 @@ namespace Pine
         for(int i=0;i<4;i++){
             int Have=0;
             for(int j=0;j<Loaded.Round;j++)Have+=R.Waves[j].Counts[i];
-            Loaded.Down[i]=B[11+i*3];Loaded.Through[i]=B[12+i*3];Loaded.DamageBy[i]=B[13+i*3];
+            Loaded.Down[i]=B[11+i*3];Loaded.Through[i]=B[12+i*3];Loaded.DamageBy[i==3?MeteorSource:i]=B[13+i*3];
             if(Loaded.Down[i]+Loaded.Through[i]!=Have)return false;
             Dead+=Loaded.Down[i];Missed+=Loaded.Through[i];
             Loss+=Loaded.Through[i]*R.Troops[i].Loss;
             Pool+=Loaded.Down[i]*R.Troops[i].Reward;
         }
         if(Dead!=Loaded.Kills||Missed!=Loaded.Leaked||R.MaxLives-Loss!=Loaded.Lives)return false;
-        for(int i=23;i<B.Num();i+=8){
+        if(Extended){
+            Loaded.DamageBy[LightningTower]=B[23];
+            Loaded.DamageBy[BladeTower]=B[24];
+        }
+        for(int i=FirstSite;i<B.Num();i+=8){
             Tower A;
             A.Kind=B[i];A.Rank=B[i+1];A.Path=B[i+2];A.Focus=B[i+3];A.Value=B[i+4];A.Serial=B[i+5];A.Kills=B[i+6];A.Dealt=B[i+7];
             if(A.Kind<0){
                 if(A.Kind!=-1||A.Rank||A.Path||A.Focus||A.Value||A.Serial||A.Kills||A.Dealt!=0)return false;
             }else{
-                if(A.Kind>=3||A.Rank<1||A.Rank>MaxTowerLevel||A.Focus<0||A.Focus>=ModeCount||A.Serial<=0||A.Serial>=Loaded.NextSerial)return false;
+                if(A.Kind>=(Extended?TowerCount:LightningTower)||A.Rank<1||A.Rank>MaxTowerLevel||A.Focus<0||A.Focus>=ModeCount||A.Serial<=0||A.Serial>=Loaded.NextSerial)return false;
                 if((A.Rank<MaxTowerLevel&&A.Path!=0)||(A.Rank==MaxTowerLevel&&(A.Path<1||A.Path>2)))return false;
                 int Invested=0;
                 for(int Level=1;Level<=A.Rank;Level++)Invested+=R.LevelFee(A.Kind,Level);

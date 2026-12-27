@@ -1,6 +1,6 @@
-# 烽起关山 v0.5.0
+# 烽起关山 v0.6.0
 
-UE 5.8 C++ 单机塔防。两关均可直接进入，每关有 10 个塔位、5 波敌军和 12 点城防。连弩、火炮、霜塔都能升至三级，满级时可从两个专精中选一个。
+UE 5.8 C++ 单机塔防。两关均可直接进入，每关有 10 个塔位、5 波敌军和 12 点城防。连弩、火炮、霜塔、引雷塔和回刃塔都能升至三级，满级时可从两个专精中选一个。
 
 | 关卡 | 地形 | 初始金币 | 敌军 | 布防重点 |
 | --- | --- | ---: | ---: | --- |
@@ -19,6 +19,19 @@ UE 5.8 C++ 单机塔防。两关均可直接进入，每关有 10 个塔位、5 
 - `直达选关.lnk` 使用 `-SFSelect`。加 `-SFChapter=2` 会预选寒川渡。使用 `-SFFastStart -SFChapter=2` 可以直接开始或接续第二关。
 
 在寒川渡试试 **8 号位火炮、7 号位霜塔、6 号位连弩**，共用 266 金币。备战时按 Q 看敌情，Tab 比较塔位，空格开战或战术暂停，E 瞄准陨火。H 打开图鉴，结算按 F 回看阵地。详见[操作与开局](Docs/玩法说明.txt)。
+
+### 快速试用新塔
+
+两种新塔在两关开局即可建造。点路边的 ＋ 可预览覆盖路长，点第 4 或第 5 张卡片确认。也可先按数字键选塔再点空位。按 H 打开图鉴，上下键或 1 到 5 选塔。
+
+| 按键 | 塔楼 | 建造 → 二级 → 三级 | 默认攻击 | 三级专精 |
+| --- | --- | --- | --- | --- |
+| 4 | 引雷塔 | 106 → 82 → 132 金 | 一级最多连击 3 人，二级 4 人。每次跳跃保留 73% 伤害 | 连城将传导距离延至 3.56 米，最多击中 6 人。聚霆每少打 1 人，首击加 35% |
+| 5 | 回刃塔 | 96 → 76 → 118 金 | 飞轮沿直线往返，单程穿透，每名敌兵每程最多受击一次。护甲只发挥一半作用 | 阔刃增大刃面并无视护甲。反锋的回程伤害增加 90% |
+
+- 在松风关的 3 号位放引雷，5 号位放回刃。寒川渡试试 8 号位引雷、7 号位回刃。两套开局各花 202 金，点击塔身或等级牌即可打开轮盘。
+- 两种塔默认选「密集」。按空格暂停后点塔，紫色数字显示引雷的传导顺序，青线和金线分别标出飞轮的去程和回程。切换优先级可以重新预览，实际开火时敌兵有可能移动。
+- [五种塔的建造菜单](Docs/Images/Arsenal.png) · [寒川渡跨路传导](Docs/Images/Lightning.png) · [玩法说明](Docs/玩法说明.txt)
 
 ## 从 GitHub 开始
 
@@ -41,6 +54,13 @@ Set-Location -LiteralPath '.\Songfeng'
 3. [Simulation.cpp](Source/Songfeng/Battle/Simulation.cpp) 的 `TickBattle` 处理出兵、移动、选敌、攻击与波次。通用塔价、射程、敌兵与技能参数在 [Pass.json](Content/Design/Pass.json)，第二关独有的路线、兵力和出场顺序在 [Frostford.json](Content/Design/Frostford.json)。
 4. [Menus.cpp](Source/Songfeng/UI/Menus.cpp) 的 `FPassSession::Paint` 按页面绘制标题、选关、暂停、设置和战场。[Field.cpp](Source/Songfeng/UI/Field.cpp) 画战场信息，[Placement.cpp](Source/Songfeng/UI/Placement.cpp) 画选址和悬停预览，[Levels.cpp](Source/Songfeng/UI/Levels.cpp) 画塔旁菜单和等级牌，[Toolbar.cpp](Source/Songfeng/UI/Toolbar.cpp) 画底栏，[Guide.cpp](Source/Songfeng/UI/Guide.cpp) 画图鉴，[Report.cpp](Source/Songfeng/UI/Report.cpp) 画战报。
 5. 修改色彩和边框先看 [Panels.h](Source/Songfeng/UI/Panels.h) 与 [Canvas.h](Source/Songfeng/Core/Canvas.h)。塔楼图标在 [Symbols.h](Source/Songfeng/UI/Symbols.h)，题字与山景在 [Wordmark.h](Source/Songfeng/UI/Wordmark.h)。
+
+### v0.6.0 行军动作与两种新塔
+
+- [Stride.h](Source/Songfeng/Battle/Stride.h) 用行进距离计算兵种步幅和每名士兵的触地节奏。[Gait.cpp](Source/Songfeng/Scene/Gait.cpp) 把脚固定到道路和桥面，再计算屈膝、摆臂、转体和视线。脚步声共用同一组触地点。减速和眩晕直接影响动作，阵亡时保持最后一帧姿势进入原倒地流程。
+- [Ordnance.cpp](Source/Songfeng/Battle/Ordnance.cpp) 处理连锁传导、预瞄、飞轮扫过的线段及每程已命中的敌兵。[Arsenal.cpp](Source/Songfeng/Scene/Arsenal.cpp) 绘制两种塔顶、飞轮、电弧和暂停预览。密集优先比较可串联的人数或刃面扫过的人数。
+- 新塔共用 [Pass.json](Content/Design/Pass.json) 的费用、基础伤害、射程和间隔。三种武器音效各有两个变体，可单独运行 [ForgeSounds.py](Tools/ForgeSounds.py) 重建。六类伤害分开统计，旧塔被卖掉后，飞出去的武器仍然归原塔。
+- 本机打开 `E:\GameBuilds\Songfeng\Preview\v0.6.0\index.html`，可点选两个视频中的 8 个镜头，查看两关带编号的开局布阵、暂停预览与专精图鉴。复现方法见下文，测试不使用玩家存档。
 
 ### v0.5.0 烽起关山与选关页
 
@@ -100,9 +120,9 @@ Set-Location -LiteralPath '.\Songfeng'
 
 ### v0.3.2 界面与操作
 
-点路边的加号打开塔楼选择，悬停查看射程、覆盖路长和费用，确认塔型后扣款。直接按 1、2、3 或点底部塔楼卡片可连续建造。右键、Esc 或重复选择同种塔可收起。备战时按 Z 撤销、Y 重做。对选中的塔可直接点击四个攻击优先级，或用 T 循环切换。放大后按住中键拖动画面。
+点路边的加号打开塔楼选择，悬停查看射程、覆盖路长和费用，确认塔型后扣款。直接按数字键 1 到 5 或点底部塔楼卡片可连续建造。右键、Esc 或重复选择同种塔可收起。备战时按 Z 撤销、Y 重做。对选中的塔可直接点击四个攻击优先级，或用 T 循环切换。放大后按住中键拖动画面。
 
-主菜单、暂停和设置可用 Tab、Shift + Tab 或方向键移动焦点，回车确认。图鉴用左右键翻页，上下键或数字 1 至 3 选塔。P 打开暂停菜单。返回战场会保留原有战术暂停状态。
+主菜单、暂停和设置可用 Tab、Shift + Tab 或方向键移动焦点，回车确认。图鉴用左右键翻页，上下键或数字 1 至 5 选塔。P 打开暂停菜单。返回战场会保留原有战术暂停状态。
 
 打开本机的 `E:\GameBuilds\Songfeng\Preview\v0.3.2\index.html` 查看 13 张原生 2560×1440 界面截图。可切换旧版、新版或拖动分隔线对照。选择“30 秒实机演示”查看第一波操作，视频文件为同目录的 `Songfeng-UI-1440p.mp4`。页面只使用本地文件。旧版与新版均有截图的场景才提供对照。
 
@@ -203,11 +223,13 @@ $scriptPath = (Resolve-Path -LiteralPath '.\Tools\CreateMaterials.py').Path
 
 备战时保存当前阵容，开战后保留波首快照，重试恢复波首城防、金币、冷却、累计战果与塔。备战阶段最多保留 64 步撤销和重做记录。撤销后修改布阵会清空重做记录，跨进程和开战后清空两种记录。通关会清除本关的布阵，分别保留两关的最高分、星数和胜利次数。旧版存档的四个原始字段继续对应松风关，新增的 `Frostford` 记录寒川渡进度。`LastChapter` 指向上次实际进入的关卡。
 
+存档中的布阵有独立的格式号。旧布阵继续使用格式 2，第四项伤害仍是陨火。布阵内有引雷、回刃或已有这两种塔的伤害记录时，使用格式 3，在原塔位列表之前增加两个伤害值。v0.6.0 可以读取两种格式。带新塔的布阵不支持退回旧版继续玩。
+
 游戏存档槽为 `Songfeng_Campaign_02`，通过 UE SaveGame 写入当前用户的 Saved/SaveGames。正式 Windows 版通常在 `%LOCALAPPDATA%\Songfeng\Saved\SaveGames`。调整计价、兵种索引或波次等会影响旧进度解释的配置时，先处理兼容性，再变更对应关卡的 `version`，两关使用不同的值。存档数据不符时不恢复该局进度。测试使用独立 UserDir，跨进程存档测试另用 `Songfeng_TestProfile`。
 
 ## 验证改动
 
-[本版本的验证和阵容结果](Docs/验证与平衡.md) 附有每关 22 组对照数据。
+[本版本的验证和阵容结果](Docs/验证与平衡.md) 附有每关 22 组原有阵容和 10 组[新塔阵容](Docs/Arsenal.csv)的对照数据。
 
 ```powershell
 $engine = 'E:\UnrealEngine\UE_5.8\Engine'
@@ -216,7 +238,7 @@ $project = (Resolve-Path -LiteralPath '.\Songfeng.uproject').Path
 & "$engine\Binaries\Win64\UnrealEditor-Cmd.exe" $project -game -nullrhi -nosound -unattended -NoP4 -NoLiveCoding -SFTest=8 -stdout -FullStdOutLogOutput
 ```
 
-也可以直接运行 `Tools\RunDiagnostics.ps1 -Sweep`，自动检查编辑器里的角色与九个网格组件、阵容和时序，生成 `E:\UnrealCache\Songfeng\Diagnostics\Balance.csv` 和同目录的 `Frostford.csv`。省略 `-Sweep` 可跳过额外的生命值扫描。只测战斗时可传 `-SkipMap`。场景检查在独立进程里用英文运行，不会改动本机编辑器或游戏的界面语言。
+也可以直接运行 `Tools\RunDiagnostics.ps1 -Sweep`，自动检查编辑器里的角色与九个网格组件、阵容和时序，生成 `E:\UnrealCache\Songfeng\Diagnostics\Balance.csv` 和同目录的 `Frostford.csv`。新阵容单独输出至 `Arsenal.csv`。省略 `-Sweep` 可跳过额外的生命值扫描。只测战斗时可传 `-SkipMap`。场景检查在独立进程里用英文运行，不会改动本机编辑器或游戏的界面语言。
 
 检查日志里是否出现 `PINE_TEST 8 PASS`。附加 `-SFSweep` 可在内存中扫描巨像基础生命，不写配置。打包验证命令为 `Tools\TestWindows.ps1`，默认逐个运行下表中的图形测试，输出记录在 `Saved\LocalQA`。若只查输入，可传 `-Cases 3,12,14`。存档测试按 `-Cases 6,7,21,22,25` 顺序共用同一个输出目录。测试 21 也可以从旧版测试 6 写出的 `SavedPair` 副本开始。
 
@@ -225,7 +247,7 @@ $project = (Resolve-Path -LiteralPath '.\Songfeng.uproject').Path
 | 测试 | 预期行为 |
 | --- | --- |
 | 0 | 主菜单和图鉴往返 |
-| 1 | 正常布阵、主动技能、暂停、镜头缩放、五波通关 |
+| 1 | 正常布阵、主动技能、暂停、镜头缩放、五波通关。加 `-MixedChapter 1` 或 `-MixedChapter 2` 可在对应关卡改用引雷和回刃搭配的阵容 |
 | 2 | 零塔确认开战、失守结算、回到本波 |
 | 3 | 通过 PlayerController 按键队列、HUD 点击区与视口投影验证操作、三档画质循环和暂停恢复 |
 | 4 | 连弩 1 级、2 级、3 级分支和费用 |
@@ -236,7 +258,7 @@ $project = (Resolve-Path -LiteralPath '.\Songfeng.uproject').Path
 | 11 | 开发版单独执行。预热后分别在全景与近景采样 720 帧，日志筛选 `PINE_VISUAL` |
 | 12 | [81 步操作](Source/Songfeng/Tests/Interface.cpp)，检查设置、图鉴、拖出取消、选址消费、重做、瞄准、中键拖动、返回与键盘焦点 |
 | 13 | [30 秒操作演示](Source/Songfeng/Tests/Walkthrough.cpp)，使用测试进程自身的鼠标和按键输入，核对目标塔、施法、击败数与缩放 |
-| 14 | [点塔操作](Source/Songfeng/Tests/LevelChecks.cpp)，通过点击塔身、等级牌和塔旁按钮检查全部塔位、圆形点击范围、悬停、邻塔切换、六项专精、连点、缩放、满级和出售 |
+| 14 | [点塔操作](Source/Songfeng/Tests/LevelChecks.cpp)，通过点击塔身、等级牌和塔旁按钮检查全部塔位、圆形点击范围、悬停、邻塔切换、原有六项专精、连点、缩放、满级和出售 |
 | 15 | [声音设置与混音](Source/Songfeng/Tests/SoundChecks.cpp)，验证音频文件、循环、音量滑块、静音与恢复、声像、快速重开和序列化 |
 | 16 | [敌情与复盘](Source/Songfeng/Tests/FieldChecks.cpp)，悬停、固定、取消、失守回看、定位重试、手动只改一个目标后通关 |
 | 17 | 陨火预览和实际命中、击败、碎冰、伤害核对，霜塔助攻和通关回看 |
@@ -248,6 +270,10 @@ $project = (Resolve-Path -LiteralPath '.\Songfeng.uproject').Path
 | 24 | 实景纹理、选关页输入、图鉴往返、战中换关提示、取消重开和原阵续玩 |
 | 25 | 通过 `-SFSelect` 直达选关，用上次通关存档验证两关战绩和只读浏览 |
 | 26 | 仅用于生成两张无界面地形图，不计入 Windows 回归 |
+| 27 | 四类敌兵和编队过弯，按路程验证 5 个固定机位 |
+| 28 | 用游戏控制器模拟鼠标和键盘输入，检查两种新塔、升级、两条专精、图鉴、暂停瞄准和第一波战斗。附加 `-SFChapter=2` 可在寒川渡检查另一组分支 |
+| 29 | 两关的 3 个布阵片段，检查连城跨路、飞轮往返、双塔对抗巨像 |
+| 30、31 | 独立测试档 `ArsenalPair` 写入两关的波末布阵，重启读取塔型、伤害统计与进度 |
 
 复测画质开销时，可运行 `Tools\MeasureGraphics.ps1 -Width 2560 -Height 1440 -Quality 2`。脚本在独立开发版游戏进程中先测全景和近景，再跑五波战斗，默认将两份日志和 Graphics.csv 保存在 `E:\UnrealCache\Songfeng\VisualTests`。为了便于比较，测量期间请尽量避免同时运行其他游戏或录制程序。见[本机采样结果](Docs/Graphics.csv)。
 
@@ -278,6 +304,30 @@ $run = Join-Path 'E:\UnrealCache\Songfeng' ('FieldQA-' + (Get-Date -Format 'yyyy
 
 打开生成目录里的 `Guide\index.html` 查看手册。F、Q、E 分别切换三个栏目，方向键翻图，Esc 关闭放大画面。示例数值对应 v0.3.6 的三组实机测试，改动兵种、波次或策略后需同步核对 [FieldGuide.html](Tools/FieldGuide.html) 的图注。
 
+### 复现 v0.6.0 的 60 帧演示
+
+在 PowerShell 7 运行。新塔演示使用实机战斗规则和预置队形，录制期间关闭界面。需要带 libx264、AAC 和 drawtext 的 FFmpeg，字幕使用 Windows 的微软雅黑。录像和输出请用新目录。
+
+```powershell
+$exe = 'E:\GameBuilds\Songfeng\Songfeng.exe'
+$ffmpeg = (Get-Command ffmpeg.exe).Source
+$out = Join-Path $PWD 'Saved\NewTowers'
+$argsLine = '-UserDir="' + $out + '" -game -SFTest=29 -SFFilm -SFShots -SFQuality=2 -benchmark -fps=60 -RenderOffscreen -windowed -ForceRes -ResX=1920 -ResY=1080 -unattended -nosound'
+$run = Start-Process -FilePath $exe -ArgumentList $argsLine -WindowStyle Hidden -PassThru
+$run.WaitForExit()
+.\Tools\EncodeReel.ps1 -Encoder $ffmpeg -Reel "$out\Saved\Screenshots\Reel" -Output "$out\引雷塔与回刃塔.mp4"
+```
+
+单独看新版行军取景时，用 `-SFTest=27` 和 `-ResY=540`。前后对比还需带相同测试镜头的旧动作录像，编码时加 `-Before <旧动作的 Reel 目录>`。每次录制各 900 帧，编码脚本会核对帧数、尺寸、音频和解码结果。
+
+[本地演示页](Tools/ArsenalGuide.html) 需要两段录像和游戏截图。将行军对比成片放到 `$out\行军动作对比.mp4`。运行下面的命令后，打开输出目录的 `index.html`。如已在单独目录运行寒川渡的测试 28，可以给[生成脚本](Tools/MakeArsenalGuide.ps1) 加 `-Winter 该目录`，替换传导预览图。
+
+```powershell
+$shots = Join-Path $PWD 'Saved\ArsenalShots'
+.\Tools\TestWindows.ps1 -Build (Split-Path $exe) -Width 2560 -Height 1440 -Cases 28,29,30,31 -Audio -Output $shots
+.\Tools\MakeArsenalGuide.ps1 -Screens $shots -Motion "$out\行军动作对比.mp4" -Towers "$out\引雷塔与回刃塔.mp4" -Encoder $ffmpeg -Output "$out\Guide"
+```
+
 ### 复现演示视频与历史截图
 
 在工程根目录用 PowerShell 7 执行以下命令。先准备本机安装的 FFmpeg，或把 `$ffmpeg` 指向支持 H.264 与 AAC 的可执行文件。用一个新目录收集录像，原始 PNG 约需 5 GB。录制时可以保留 `-nosound`，测试会用相同的混音器单独写入游戏音轨。
@@ -293,7 +343,7 @@ if ($game.ExitCode) { throw 'Capture failed' }
 .\Tools\EncodeInterface.ps1 -Reel "$run\Saved\Screenshots\Reel" -Encoder $ffmpeg -Output "$run\Songfeng-UI-1440p.mp4"
 ```
 
-录制五波实战精剪时，使用 `-SFTest=1 -SFStyle=1` 和编码参数 `-Battle`。成片为 30 秒，共 900 帧。若要保留主菜单和选关画面，再给游戏加 `-SFIntro`，编码参数用 `-Battle -Intro`，共 36 秒、1080 帧。在 `TestWindows.ps1` 中，`-Cases 15 -Audio` 会启用实际设备，计数后将声音置零，不改系统音量。基准模式会禁用音频设备，所以设备测试使用实时模式。对其他图形测试加 `-Audio` 会在各自的 `Saved/SoundQA` 下保留原始 `Session.pcm` 和事件次数 `Events.csv`。
+录制五波实战精剪时，使用 `-SFTest=1 -SFStyle=1` 和编码参数 `-Battle`。成片为 30 秒，共 900 帧。若要保留主菜单和选关画面，再给游戏加 `-SFIntro`，编码参数用 `-Battle -Intro`，共 36 秒、1080 帧。在 `TestWindows.ps1` 中，`-Cases 15 -Audio` 会启用实际设备，计数后将声音置零，不改系统音量。基准模式会禁用音频设备，所以设备测试使用实时模式。对其他图形测试加 `-Audio` 会在各自的 `Saved/SoundQA` 下保留原始 `Session.pcm` 和事件次数 `Events.csv`。测试 28、29 和使用 `-MixedChapter` 的测试 1 会额外核对引雷、抛刃和折返音效均已触发。
 
 录制点塔操作时将上面命令中的 `-SFTest=13` 改为 `-SFTest=14`，使用空目录接收 360 帧画面，在编码命令后加 `-Towers`。演示段只用初始预算和玩家输入。后续测试用的满塔与分支阵容只在未开录像时运行，均禁用写盘。另在 2560×1440 下运行测试 12 与 14 生成轮盘说明页所需的八张截图。用 `Tools\MakeTowerGuide.ps1 -Screens 测试输出目录 -Movie 录像路径 -Output 新建目录` 制作本机点塔说明页。
 

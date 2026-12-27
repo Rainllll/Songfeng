@@ -40,6 +40,8 @@ namespace Pine
     namespace Action
     {
         constexpr int Site=40, Purchase=50, Target=60, Redo=33;
+        // 23 and 24 are already bound to upgrade and sell.
+        constexpr int Shop(int Kind){return Kind<3?20+Kind:210+(Kind-3);}
         constexpr int Raise=23, SpecialA=34, SpecialB=30, Sell=24, Close=32, Mastery=35, LevelPin=80;
         constexpr int Intel=160, Review=170, ReviewBack=171, FinalView=172, RetryView=173, ReviewSite=180;
         constexpr int Settings=117, Display=118, Quality=120, BookTab=130, GuideTower=140, Volume=150, Chapter=190, Campaign=200;

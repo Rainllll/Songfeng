@@ -15,7 +15,7 @@ void FPassSession::Paint(APassTable& Table,UCanvas* Canvas)
         D.Banner(TEXT("布防数据不可用，请检查 Content/Design 后重启"),Coral,D.CY,650);
         return;
     }
-    if(Test==26)return;
+    if(Test==26||Test==27||Test==29)return;
     if(Test==9){FallCaption(D);return;}
     auto& User=*Table.Records;
     ViewportMode=Table.GetWorld()&&Table.GetWorld()->GetGameViewport()&&Table.GetWorld()->GetGameViewport()->IsFullScreenViewport()?1:0;

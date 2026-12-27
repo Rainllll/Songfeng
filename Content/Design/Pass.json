@@ -65,6 +65,26 @@
       "damage": 14,
       "reload": 1.03,
       "range": 382
+    },
+    {
+      "name": "引雷塔",
+      "role": "连锁 · 跨路传导",
+      "cost": 106,
+      "up": 82,
+      "master": 132,
+      "damage": 37,
+      "reload": 1.04,
+      "range": 438
+    },
+    {
+      "name": "回刃塔",
+      "role": "穿透 · 折返再斩",
+      "cost": 96,
+      "up": 76,
+      "master": 118,
+      "damage": 33,
+      "reload": 1.16,
+      "range": 478
     }
   ],
   "enemies": [

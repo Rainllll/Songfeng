@@ -66,3 +66,23 @@ foreach($prefix in 'PINE','FROST'){
     }
     Write-Output "Report $Output\$report"
 }
+
+# Keep the two baseline CSVs comparable with the three-weapon builds.
+$rows = foreach($line in $lines){
+    if($line -match 'PINE_LOADOUT map=(\d+) policy=(\d+) skill=(\d+) wave=(\d+) hp=(\d+) kills=(\d+) leaked=(\d+) casts=(\d+) combos=(\d+) coins=(\d+) stars=(\d+) dmg=(\d+),(\d+),(\d+),(\d+) chain=(\d+) blade=(\d+)'){
+        [PSCustomObject]@{
+            Chapter=([int]$Matches[1]+1); Strategy=[int]$Matches[2]; Skill=[int]$Matches[3]
+            Waves=[int]$Matches[4]; Lives=[int]$Matches[5]; Kills=[int]$Matches[6]; Leaked=[int]$Matches[7]
+            Casts=[int]$Matches[8]; Shatters=[int]$Matches[9]; Gold=[int]$Matches[10]; Stars=[int]$Matches[11]
+            Bow=[int]$Matches[12]; Cannon=[int]$Matches[13]; Frost=[int]$Matches[14]; Meteor=[int]$Matches[15]
+            Chain=[int]$Matches[16]; Blade=[int]$Matches[17]
+        }
+    }
+}
+if(@($rows).Count -ne 20 -or @($lines -match 'PINE_ARMS PASS').Count -ne 2 -or @($lines -match 'PINE_WALK PASS').Count -ne 2){
+    throw 'Incomplete loadout or motion checks'
+}
+$write=@{LiteralPath="$Output\Arsenal.csv";Encoding='UTF8'}
+if($PSVersionTable.PSVersion.Major -lt 6){$write['NoTypeInformation']=$true}
+$rows|Export-Csv @write
+Write-Output "Report $Output\Arsenal.csv"

@@ -74,7 +74,7 @@ def validate(data):
         require(south[-1] in road[1:-1] and south[0] != road[0], "south road must merge before the gate")
         require(all(p not in road for p in south[:-1]), "south path already merged")
     pads = points(data, "pads", 10)
-    towers = records(data, "towers", 3)
+    towers = records(data, "towers", 5)
     for t in towers:
         label(t)
         label(t, "role")

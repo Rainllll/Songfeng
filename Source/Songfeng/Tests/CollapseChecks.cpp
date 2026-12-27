@@ -89,7 +89,7 @@ namespace Pine::Tests
         G.Init();G.Next=20.;G.Fighting=true;G.Spawn(1);G.Spawn(0);G.Spawn(1);
         G.Cast(G.Locate(0));
         EXPECT_FALL(G.Kills==3&&G.Fallen.Num()==3&&G.Army.IsEmpty()&&G.StrikeCount(G.Locate(0))==0);
-        for(const auto& It:G.Fallen)EXPECT_FALL(It.Body.FinalHit==3&&It.Explosive());
+        for(const auto& It:G.Fallen)EXPECT_FALL(It.Body.FinalHit==MeteorSource&&It.Explosive());
         G.ResetBoard(G.Opening);
         EXPECT_FALL(G.Fallen.IsEmpty()&&G.Army.IsEmpty()&&G.Words.IsEmpty()&&G.Kills==0);
         G.Init();G.Next=20.;G.Fighting=true;G.Spawn(0);

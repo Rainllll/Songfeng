@@ -205,9 +205,9 @@ void FPassSession::Setup(APassTable& Table)
     const TCHAR* Args=FCommandLine::Get();
     FParse::Value(Args,TEXT("SFTest="),Test);
     Shots=FParse::Param(Args,TEXT("SFShots"));
-    Film=FParse::Param(Args,TEXT("SFFilm"))&&(Test==1||Test==0||Test==9||Test==13||Test==14);
+    Film=FParse::Param(Args,TEXT("SFFilm"))&&(Test==1||Test==0||Test==9||Test==13||Test==14||Test==27||Test==29);
     FParse::Value(Args,TEXT("SFStyle="),Policy);
-    RecordTest=(Test==6||Test==7||Test==21||Test==22||Test==25)&&FParse::Param(Args,TEXT("SFSaveTest"));
+    RecordTest=(Test==6||Test==7||Test==21||Test==22||Test==25||Test==30||Test==31)&&FParse::Param(Args,TEXT("SFSaveTest"));
     Table.Records=NewObject<UPassProfile>(&Table);
     Table.PC=UGameplayStatics::GetPlayerController(&Table,0);
     if(Table.PC){
@@ -229,7 +229,7 @@ void FPassSession::Setup(APassTable& Table)
     if(Test==1&&Film&&FParse::Param(Args,TEXT("SFIntro"))){
         Phase=-1;
         Home(Table);
-    }else if(Test==1||Test==2||Test==4||Test==6||Test==9||Test==14||FieldTest()||Test==20||Test==23||(Test<0&&FParse::Param(Args,TEXT("SFFastStart")))){
+    }else if(Test==1||Test==2||Test==4||Test==6||Test==9||Test==14||Test==27||Test==28||Test==29||Test==30||FieldTest()||Test==20||Test==23||(Test<0&&FParse::Param(Args,TEXT("SFFastStart")))){
         Start(Table,Test<0&&HasSave);
     }else{
         Home(Table);
@@ -240,7 +240,7 @@ void FPassSession::Setup(APassTable& Table)
 }
 void FPassSession::Load(APassTable& Table)
 {
-    if(SkipSave()||Test==6)return;
+    if(SkipSave()||Test==6||Test==30)return;
     const TCHAR* Slot=RecordTest?TEXT("Songfeng_TestProfile"):SongfengRecordName;
     if(UGameplayStatics::DoesSaveGameExist(Slot,0)){
         auto* Profile=Cast<UPassProfile>(UGameplayStatics::LoadGameFromSlot(Slot,0));
@@ -355,6 +355,8 @@ void FPassSession::Render(APassTable& Table)
         Cam.Center=V(-34,-110,14);Cam.Fov=23;
     }
     if(Test==9)FallCamera(Cam);
+    if(Test==27)MarchCamera(Cam);
+    if(Test==29)ShowcaseCamera(Cam);
     const double W=Cam.Width*FMath::Max(1.,Aspect*9./16.);
     double Radius=W*.5/tan(FMath::DegreesToRadians(Cam.Fov*.5));
     FRotator Facing(-Cam.Pitch,Cam.Yaw,0);

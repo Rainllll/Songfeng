@@ -16,23 +16,22 @@ namespace Pine
             const bool Active=B.Armed&&B.Shop==I;
             const bool Preview=B.SiteMenu>=0&&I==B.VisibleKind();
             const bool Enough=B.Coins>=W.Cost;
-            const int Id=20+I;
+            const int Id=Action::Shop(I);
             const Col Hue=C(Hues[I]);
             double X=A.X,Y=A.Y+D.Control(A,Id,false,true,Hue,Active||Preview);
             if(!Enough&&!Active)D.Cut({X+2,Y+2,A.W-4,A.H-4},8,Alpha(Dark,.35f),Alpha(Dark,.60f));
-            D.Wash({X+5,Y+6,84,68},Alpha(Hue,Active?.15f:.05f),Alpha(Hue,0));
-            Portrait(D,P(X+45,Y+40-2.*D.HoverFade(Id)),I,35.);
-            if(!Enough)D.Dot(P(X+45,Y+40),34,Alpha(Dark,.34f),12);
-            D.Left(W.Name,X+94,Y+25,25,Active||D.Over(Id)?Hue:Ivory);
-            Coin(D,{X+171,Y+25},10.5);
-            D.Left(N(W.Cost),X+189,Y+25,22,Enough?Gold:Coral);
-            Key(D,{X+A.W-25,Y+24},N(I+1),26,Hue);
-            D.Left(W.Role,X+94,Y+57,18,Enough?Sub:Dim,false);
-            if(!Enough)D.Text(TEXT("差 ")+N(W.Cost-B.Coins),X+A.W-38,Y+57,16,Coral);
-            else if(Active)Icon(D,Glyph::Mark,{X+A.W-25,Y+57},11,Hue);
+            D.Wash({X+3,Y+6,70,68},Alpha(Hue,Active?.16f:.07f),Alpha(Hue,0));
+            Portrait(D,P(X+35,Y+40-2.*D.HoverFade(Id)),I,29.);
+            if(!Enough)D.Dot(P(X+35,Y+40),29,Alpha(Dark,.34f),12);
+            D.Left(W.Name,X+70,Y+24,21,Active||D.Over(Id)?Hue:Ivory);
+            Key(D,{X+A.W-22,Y+24},N(I+1),24,Hue);
+            Coin(D,{X+79,Y+56},9.);
+            D.Left(N(W.Cost),X+94,Y+56,19,Enough?Gold:Coral);
+            D.Text(W.Role.Left(2),X+A.W-30,Y+56,16,Enough?Hue:Dim,false);
             if(Active||Preview){
+                const double Middle=X+A.W*.5;
                 D.Box(X+12,Y+A.H-4,A.W-24,3,Hue);
-                D.Polygon({{X+122,Y},{X+138,Y-7},{X+154,Y}},Hue);
+                D.Polygon({{Middle-12,Y},{Middle,Y-7},{Middle+12,Y}},Hue);
             }
         }
     }
@@ -46,7 +45,8 @@ namespace Pine
             History(D,{L+122,Y-60,116,40},Action::Redo,false,!Redo.IsEmpty());
         }
         Card(D,{L,Y-10,975,100});
-        for(int I=0;I<3;I++)BuildButton(D,*this,{L+10+I*321.,Y,313,80},I);
+        constexpr double Pitch=962./TowerCount;
+        for(int I=0;I<TowerCount;I++)BuildButton(D,*this,{L+10+I*Pitch,Y,Pitch-7.,80},I);
 
         Card(D,{L+988,Y-10,572,100});
         const bool Ready=Fighting&&CD<=0;
@@ -54,7 +54,7 @@ namespace Pine
         const Col Flame=C(0xFF9560);
         const double V0=Y+D.Control(Skill,26,false,true,Flame,Casting);
         D.Dot({Skill.X+38,V0+40},29,Ready?C(0x602B22):Dark,14);
-        Emblem(D,{Skill.X+38,V0+40},3,22);
+        Emblem(D,{Skill.X+38,V0+40},MeteorSource,22);
         if(!Ready)D.Dot({Skill.X+38,V0+40},27,Alpha(Dark,.49f),14);
         if(CD>0)D.Progress({Skill.X+12,V0+72,178,3.5},1.-CD/SkillDelay,Flame);
         D.Left(Casting?TEXT("瞄准中"):TEXT("陨火"),Skill.X+78,V0+24,22,Ready?Gold:Sub);

@@ -49,7 +49,7 @@ namespace Pine
         }
         const Col Ice=PreviewHit.Iced?Blue:Dim;
         D.Face({X-Half,Y-36,2*Half,72},Paint,Ink,PreviewHit.Iced?Blue:Brass,10,1.6);
-        Emblem(D,{X-116,Y-13},3,13);
+        Emblem(D,{X-116,Y-13},MeteorSource,13);
         D.Left(TEXT("命中 ")+N(PreviewHit.Hits),X-94,Y-13,20,Gold);
         D.Box(X-15,Y-25,1,23,Line);
         Emblem(D,{X+9,Y-13},2,12);

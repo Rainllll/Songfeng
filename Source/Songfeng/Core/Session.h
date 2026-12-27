@@ -59,7 +59,7 @@ struct FPassSession
     bool CampaignTest()const{return Test>=19&&Test<=25;}
     void CheckCampaign(APassTable& Table);
     bool FieldTest()const{return Test>=16&&Test<=18;}
-    bool TestInput()const{return Test==3||Test==12||Test==13||Test==14||Test==15||FieldTest()||Test==19||Test==24;}
+    bool TestInput()const{return Test==3||Test==12||Test==13||Test==14||Test==15||FieldTest()||Test==19||Test==24||Test==28;}
     void Walkthrough(APassTable& Table);
     void CursorDemo(Pine::Pen& D)const;
     double Zoom=1,TargetZoom=1;
@@ -116,6 +116,12 @@ struct FPassSession
     void PictureTest(APassTable& Table);
     double ProbeStamp=0;
     TArray<double> ProbeTimes;
+    void MarchCamera(Pine::Camera& Cam)const;
+    void CheckMarch();
+    void CheckWorkshop(APassTable& Table);
+    void CheckLoadout(APassTable& Table);
+    void CheckShowcase(APassTable& Table);
+    void ShowcaseCamera(Pine::Camera& Cam)const;
     void FallCamera(Pine::Camera& Cam)const;
     void FallCaption(Pine::Pen& D)const;
     void Finish(bool OK);

@@ -74,7 +74,7 @@ namespace Pine
                     const Box2& Z=Zone.Bounds;
                     if(Z.X+Z.W<Left-6||Z.X>Left+W+6||Z.Y+Z.H<Y-8||Z.Y>Y+H+8)continue;
                     if(Zone.Id>=Action::Site&&Zone.Id<Action::Site+Sites.Num())Score+=1;
-                    else if(Zone.Circle||Zone.Id==Action::Close||(Zone.Id>=Action::Purchase&&Zone.Id<Action::Purchase+3))Score+=20;
+                    else if(Zone.Circle||Zone.Id==Action::Close||(Zone.Id>=Action::Purchase&&Zone.Id<Action::Purchase+TowerCount))Score+=20;
                 }
                 return Score;
             };
@@ -139,7 +139,7 @@ namespace Pine
             TEXT("生命降至 43% 时加速 32%，主塔可选「强敌」。")};
         D.Left(Tactics[Kind],X+20,Y+Extra+147,16,Ivory,false);
         D.FillRect({X+13,Y+Extra+168,W-26,40},Alpha(Ink,.91f),6);
-        Emblem(D,{X+35,Y+Extra+188},3,13);
+        Emblem(D,{X+35,Y+Extra+188},MeteorSource,13);
         D.Left(ReadyLine(AtSec,CD),X+56,Y+Extra+188,16,CD<=AtSec?Mint:Gold);
         D.Text(Pinned?TEXT("右键收起"):TEXT("点击固定"),X+365,Y+Extra+188,15,Dim,false);
     }
