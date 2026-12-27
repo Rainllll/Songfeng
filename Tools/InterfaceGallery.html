@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>松风关 · 界面与操作</title>
+<style>
+:root{color-scheme:dark;--ink:#091c1e;--gold:#ffd28a;--cream:#fff1d4;--mint:#90d8c5;--quiet:#b1c6c1;--line:#36524d;--active:#204942}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse at 23% 0,#183d39,#0a2325 53%,#051517);min-height:100vh;color:var(--cream);font:15px/1.5 "Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif}
+main{width:min(96vw,max(890px,calc((100dvh - 207px)*16/9)),2133px);margin:auto;padding:16px 0}
+header,footer,.brand,.system,.buttons,nav,.paging,.modes,.modes section{display:flex;align-items:center}
+header,footer{gap:14px;justify-content:space-between}
+.brand{gap:16px}
+svg{width:60px;color:var(--gold)}
+h1{font:700 30px/1 "STSong","SimSun",serif;margin:0;letter-spacing:4px}
+.brand span:last-child{border-left:1px solid #3c5a53;color:var(--quiet);padding-left:17px;letter-spacing:2px}
+.system,.buttons,.paging,.modes{gap:8px}
+.system{color:var(--mint);font-size:14px}
+#movie{margin-left:8px;display:inline-flex;gap:7px;align-items:center;background:linear-gradient(#ffe6ad,#e9b972);color:#102827;font-weight:700;border-color:#f5cd87}
+#movie svg{width:15px;color:inherit}
+#movie:hover,#movie[aria-pressed=true]{background:#fff0ce}
+button,a{font:inherit;background:transparent;color:inherit;border:1px solid var(--line);border-radius:7px;cursor:pointer;padding:7px 13px;text-decoration:none;white-space:nowrap}
+button:hover,a:hover{background:#244640;color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button[aria-pressed=true]{background:var(--active);color:var(--gold);border-color:#997e4e}
+.paging{margin:10px 0 12px;border-block:1px solid rgba(236,201,130,.23);padding-block:5px;justify-content:space-between}
+nav{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#37635e transparent;gap:2px;flex:1;justify-content:flex-start}
+nav button{flex:1 0 auto;padding:6px clamp(8px,.68vw,14px);border-color:transparent;position:relative;border-radius:4px;color:#d9e5df}
+nav button[aria-pressed=true]{background:none;border-color:transparent;color:var(--gold)}
+nav button[aria-pressed=true]:after{content:"";position:absolute;bottom:0;left:18%;right:18%;height:2px;background:var(--gold)}
+#prev,#next{color:var(--gold);border:none;padding:0 8px;font-size:24px;line-height:1.3}
+#frame{background:#031111;position:relative;box-shadow:0 0 0 1px #665332,0 8px 24px #040c0e60;isolation:isolate}
+#screen{position:relative;aspect-ratio:16/9;width:100%;overflow:hidden}
+#screen img,#slide,video{position:absolute;inset:0;width:100%;height:100%;display:block}
+video{background:black}
+#screen img{object-fit:contain;pointer-events:none;user-select:none}
+#old{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+#slide{touch-action:none;cursor:ew-resize}
+#slide:focus-visible{outline-offset:-3px}
+#slide:after{content:"";position:absolute;inset:0 auto 0 var(--pos);width:2px;background:#ffdfa5;box-shadow:0 0 5px #021a1a}
+#handle{pointer-events:none;position:absolute;left:var(--pos);top:50%;transform:translate(-50%,-50%);z-index:2;width:38px;height:38px;background:#102e2d;border:2px solid var(--gold);border-radius:50%;box-shadow:0 2px 8px #03151580;display:grid;place-items:center}
+#handle svg{width:26px}
+#loading{position:absolute;top:8%;padding:8px 19px;border-radius:8px;left:50%;transform:translateX(-50%);background:#07191cf0;color:var(--cream)}
+.modes{justify-content:center;flex-wrap:wrap}
+.modes section{gap:4px}
+footer{margin-top:15px;color:var(--quiet);font-size:14px;min-height:41px}
+#copy{line-height:1.7}
+#copy b{color:var(--gold);margin-right:10px;font-size:15px}
+.modes button,.modes a{padding:6px 12px}
+#frame:fullscreen{display:grid;place-items:center;background:#020c0e;height:100dvh;width:100vw}
+#frame:fullscreen #screen{width:min(100vw,calc(100dvh * 16 / 9))}
+@media(max-width:990px){
+  body{font-size:14px}
+  footer{flex-direction:column;align-items:center;text-align:center;gap:10px}
+  .system span{display:none}
+  .brand{gap:9px}
+  h1{font-size:25px}
+  .brand span:last-child{font-size:13px;padding-left:10px}
+  .modes button,.modes a{padding:6px 10px}
+}
+@media(max-width:620px){
+  main{padding-top:12px}
+  .brand span:last-child{display:none}
+  .brand svg{width:45px}
+  #movie{padding:6px 10px}
+  .paging{gap:1px;margin:10px 0}
+  #handle{width:30px;height:30px}
+  #copy{font-size:14px;padding-inline:5px}
+  .modes section{gap:2px}
+  .modes{gap:5px}
+  .modes button,.modes a{padding:6px 8px}
+}
+</style></head>
+<body><main>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 76 45" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path fill="currentColor" stroke="none" d="M32 23a15 15 0 1 1 26 3L45 13z"/><path d="M3 36h70M12 40h52M26 44h23M7 36l18-15 19 15m-14-9 15-14 23 23m-48 0 11-8M8 12l5 3 6-3M18 6l5 3 4-3"/></svg>
+    <h1>松风关</h1><span>界面与操作</span>
+  </div>
+  <div class="system"><span>v0.3.2　·　2560 × 1440</span>
+    <button id="movie" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 2v12l11-6z"/></svg>30 秒实机演示</button>
+  </div>
+</header>
+<div class="paging"><button id="prev" aria-label="上一张">‹</button><nav aria-label="游戏界面" id="scenes"></nav><button id="next" aria-label="下一张">›</button></div>
+<div id="frame"><div id="screen" style="--pos:50%">
+  <img id="fresh" alt="新版游戏截图" draggable="false">
+  <img id="old" alt="旧版游戏截图" hidden draggable="false">
+  <div id="slide" hidden tabindex="0" role="slider" aria-label="旧版画面占比" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+    <span id="handle"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M12 8L5 14l7 6m8-12 7 6-7 6" stroke="currentColor" stroke-width="2.5" fill="none"/></svg></span>
+  </div>
+  <video hidden id="film" preload="none" controls playsinline poster="Current/title.png" src="Songfeng-UI-1440p.mp4" aria-label="松风关第一波交互演示"></video>
+  <span id="loading" role="status">载入实机画面…</span>
+</div></div>
+<footer>
+  <div id="copy" aria-live="polite"></div>
+  <div class="modes">
+    <section id="options" aria-label="版本对照" hidden><button data-at="100" title="v0.3.1">旧版</button><button data-at="50" title="拖动分隔线，或用左右方向键微调">拖动对比</button><button data-at="0" title="v0.3.2">新版</button></section>
+    <a id="raw" href="Current/title.png" target="_blank" rel="noopener">原图</a>
+    <button id="expand">全屏</button>
+  </div>
+</footer>
+</main>
+<script>
+'use strict';
+const shots=[
+ {
+  "id": "title",
+  "title": "主菜单",
+  "body": "新题字与山景，存档入口会显示当前波次。",
+  "pair": true
+ },
+ {
+  "id": "start",
+  "title": "布防",
+  "body": "左上查看城防与金币，顶部查看下波敌人，底部选择塔楼。",
+  "pair": true
+ },
+ {
+  "id": "picker",
+  "title": "选址",
+  "body": "点路边的加号，移到塔楼卡片上预览射程和覆盖路长。",
+  "pair": false
+ },
+ {
+  "id": "short",
+  "title": "金币不足",
+  "body": "每种塔都显示还差多少金币，选错可以直接换塔。",
+  "pair": false
+ },
+ {
+  "id": "upgrade",
+  "title": "升级",
+  "body": "悬停查看升级后的伤害、攻击间隔、射程和余额。",
+  "pair": false
+ },
+ {
+  "id": "tower",
+  "title": "专精",
+  "body": "同屏比较两条专精路线，点选右侧的攻击优先级。",
+  "pair": true
+ },
+ {
+  "id": "field",
+  "title": "交战",
+  "body": "顶部追踪剩余敌人和巨像生命，底部可切换倍速或暂停。",
+  "pair": true
+ },
+ {
+  "id": "aim",
+  "title": "陨火",
+  "body": "先暂停再瞄准，确认命中人数后左键施放，右键取消。",
+  "pair": false
+ },
+ {
+  "id": "pause",
+  "title": "暂停",
+  "body": "战术暂停时仍可布阵，打开菜单后整个战场冻结。",
+  "pair": true
+ },
+ {
+  "id": "settings",
+  "title": "设置",
+  "body": "直接选画质，核对当前游戏画面像素尺寸和显示模式。",
+  "pair": false
+ },
+ {
+  "id": "guide",
+  "title": "图鉴",
+  "body": "点选塔楼，按阶对比花费、伤害、攻击间隔和射程。",
+  "pair": true
+ },
+ {
+  "id": "enemy",
+  "title": "敌情",
+  "body": "查看五波敌军的构成、进关损失、赏金和应对方法。",
+  "pair": false
+ },
+ {
+  "id": "report",
+  "title": "战报",
+  "body": "结算时查看城防、击败数、碎冰次数与各类伤害占比。",
+  "pair": true
+ }
+];
+const $=id=>document.getElementById(id),screenBox=$('screen'),slide=$('slide'),video=$('film');
+const nav=$('scenes'),modes=[...$('options').children];
+let current=0,ticket=0,position=0,movie=false,wantPair=false;
+function caption(title,note){
+ const tag=document.createElement('b');tag.textContent=title;
+ $('copy').replaceChildren(tag,note);
+}
+function split(n){
+ position=Math.max(0,Math.min(100,n));
+ screenBox.style.setProperty('--pos',position+'%');
+ const pair=position>0&&position<100;
+ $('old').hidden=position===0;
+ slide.hidden=!pair;
+ slide.setAttribute('aria-valuenow',Math.round(position));
+ slide.setAttribute('aria-valuetext','旧版占 '+Math.round(position)+'%');
+ for(const b of modes)b.setAttribute('aria-pressed',b.dataset.at==='50'?pair:position===Number(b.dataset.at));
+ if(pair)caption('左侧旧版　右侧新版','拖动金线对照两版界面。');
+ else if(position===100)caption('v0.3.1',shots[current].title+'　·　旧版游戏截图');
+ else caption(shots[current].title,shots[current].body);
+ $('raw').href=position===100?$('old').src:$('fresh').src;
+}
+function choose(n){
+ wantPair=n===50;
+ split(n);
+ if(wantPair)slide.focus({preventScroll:true});
+}
+async function show(index){
+ const t=++ticket;
+ movie=false;video.pause();video.hidden=true;
+ $('movie').setAttribute('aria-pressed',false);
+ current=(index+shots.length)%shots.length;
+ const view=shots[current];
+ for(const b of nav.children)b.setAttribute('aria-pressed',b.dataset.key===view.id);
+ const selected=nav.children[current];
+ nav.scrollLeft=selected.offsetLeft-nav.offsetLeft-(nav.clientWidth-selected.offsetWidth)/2;
+ $('loading').hidden=false;$('loading').textContent='载入原图…';
+ $('options').hidden=slide.hidden=$('old').hidden=$('raw').hidden=true;
+ const paths=['Current/'+view.id+'.png'];
+ if(view.pair)paths.push('Previous/'+view.id+'.png');
+ try{
+  await Promise.all(paths.map(async path=>{
+   const image=new Image();image.src=path;await image.decode();
+   if(image.naturalWidth!==2560||image.naturalHeight!==1440)throw Error(path);
+  }));
+  if(t!==ticket)return;
+  $('fresh').src=paths[0];$('fresh').alt='松风关新版'+view.title;
+  if(view.pair){$('old').src=paths[1];$('old').alt='松风关旧版'+view.title}
+  $('loading').hidden=true;
+  $('options').hidden=!view.pair;
+  $('raw').hidden=false;$('raw').textContent='原图';
+  split(view.pair&&wantPair?50:0);
+ }catch(e){if(t===ticket)$('loading').textContent='请检查本地截图目录是否完整。'}
+}
+for(const [i,v] of shots.entries()){
+ const b=document.createElement('button');b.textContent=v.title;b.dataset.key=v.id;
+ b.onclick=()=>show(i);nav.appendChild(b);
+}
+$('prev').onclick=()=>show(current-1);
+$('next').onclick=()=>show(current+1);
+$('movie').onclick=async()=>{
+ if(movie){show(current);return}
+ ++ticket;movie=true;
+ $('options').hidden=slide.hidden=$('old').hidden=$('loading').hidden=true;
+ for(const b of nav.children)b.setAttribute('aria-pressed',false);
+ $('movie').setAttribute('aria-pressed',true);
+ $('raw').href=video.src;$('raw').textContent='视频文件';$('raw').hidden=false;
+ video.hidden=false;video.currentTime=0;
+ caption('实机演示','第一波布阵与陨火瞄准　·　游戏内脚本操作　·　30 秒');
+ try{await video.play()}catch(e){
+  if(movie)caption('实机演示','请点击播放器或直接打开视频文件。');
+ }
+};
+function move(ev){
+ const rect=screenBox.getBoundingClientRect();
+ split(Math.max(1,Math.min(99,(ev.clientX-rect.left)*100/rect.width)));
+}
+slide.onpointerdown=ev=>{if(ev.button===0){slide.setPointerCapture(ev.pointerId);move(ev)}};
+slide.onpointermove=ev=>{if(slide.hasPointerCapture(ev.pointerId))move(ev)};
+slide.onkeydown=ev=>{
+ const step=ev.shiftKey?10:1;
+ const to={ArrowLeft:position-step,ArrowRight:position+step,Home:1,End:99,' ':50};
+ if(Object.hasOwn(to,ev.key)){ev.preventDefault();ev.stopPropagation();split(Math.max(1,Math.min(99,to[ev.key])))}
+};
+document.addEventListener('keydown',ev=>{
+ if(movie||ev.altKey||ev.ctrlKey||ev.metaKey)return;
+ if(ev.key==='ArrowRight'||ev.key==='ArrowLeft'){ev.preventDefault();show(current+(ev.key==='ArrowRight'?1:-1))}
+});
+for(const b of modes)b.onclick=()=>choose(Number(b.dataset.at));
+$('expand').hidden=!document.fullscreenEnabled;
+$('expand').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await $('frame').requestFullscreen()};
+document.onfullscreenchange=()=>$('expand').textContent=document.fullscreenElement?'退出全屏':'全屏';
+const init=shots.findIndex(v=>v.id===location.hash.slice(1));
+show(init<0?0:init);
+</script></body></html>

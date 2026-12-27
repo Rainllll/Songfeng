@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src 'self' file:;media-src 'self' file:;style-src 'unsafe-inline';script-src 'unsafe-inline'">
+<title>松风关 · 塔旁轮盘</title>
+<style>
+:root{color-scheme:dark;--gold:#ffd187;--green:#90e1ca;--paper:#fff2d6;--muted:#c0d0c8;--rule:#385853}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--paper);background:radial-gradient(ellipse at 5% 0,#20453e 0%,#0d2828 43%,#081b1e);min-height:100vh}
+main{max-width:1760px;width:94%;margin:auto;padding:clamp(12px,3vh,36px) 0}
+header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:1em}
+header{border-bottom:1px solid var(--rule);padding-bottom:14px}
+h1{font:700 clamp(23px,2.4vw,38px)/1.3 "STZhongsong","SimSun",serif;color:var(--gold);margin:0;letter-spacing:.08em}
+h1 span{font-size:.72em;color:var(--paper);letter-spacing:.05em;margin-left:1em}
+small{color:var(--green);font-size:14px}
+section{margin:26px 0 18px;align-items:stretch;gap:clamp(14px,2vw,38px)}
+article{flex:1;min-width:0;align-self:center}
+figure{margin:0;position:relative;width:100%;background:#071a1b;aspect-ratio:16/9;border:1px solid #947a51;box-shadow:0 12px 32px #0003}
+img,video{width:100%;height:100%;object-fit:contain;display:block}
+[hidden]{display:none!important}
+aside{width:clamp(275px,23%,360px);display:flex;flex-direction:column;justify-content:center}
+nav{display:grid;gap:7px}
+button,a{cursor:pointer;font:inherit;color:inherit}
+button{text-align:left;padding:8px 15px;border:1px solid transparent;border-radius:7px;background:transparent;transition:background .13s}
+button span{font-size:.85em;margin-right:1.15em;font-variant-numeric:tabular-nums;color:var(--green)}
+button[aria-pressed="true"]{border-color:#b38d55;background:linear-gradient(110deg,#315449,#21423d);color:var(--gold);font-weight:700}
+button:hover{background-color:#294943}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:last-child{color:var(--gold);border-color:#856f49;margin-top:5px}
+p{margin:19px 0 0;padding:17px 3px 0;border-top:1px solid var(--rule);min-height:6.4em;color:var(--muted)}
+footer{color:var(--muted);font-size:14px}
+a{color:var(--gold);white-space:nowrap;text-underline-offset:4px}
+@media(max-width:950px){section{flex-direction:column;margin-top:16px}aside,article{width:100%}nav{grid-template-columns:repeat(3,1fr)}button{padding:8px;font-size:14px}button:last-child{margin:0}button span{margin-right:5px}p{min-height:auto;margin-top:12px}footer,small{font-size:12px}}
+@media(max-width:620px){nav{grid-template-columns:1fr 1fr}h1 span{display:block;margin:4px 0 0}footer{align-items:start}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>松风关<span>塔旁轮盘</span></h1><small>v0.3.4　·　实机演示</small></header>
+<section>
+<article>
+<figure><img id="scene" src="g14_crowd.png" alt="满塔时选中连弩，塔周围只显示可操作的图标"><video id="clip" controls hidden preload="none" playsinline src="Songfeng-Wheel-1440p.mp4"></video></figure>
+</article>
+<aside>
+<nav aria-label="操作步骤"></nav>
+<p id="caption" aria-live="polite"></p>
+</aside>
+</section>
+<footer><span>再点一次塔身、按右键或 Esc 可收起菜单。备战时按 Z 撤销，按 Y 重做。</span><a id="original" href="g14_crowd.png" target="_blank" rel="noopener">打开原图 ↗</a></footer>
+</main>
+<script>
+const steps=[
+ ['满塔时切换','g14_crowd.png','点塔身或等级牌打开轮盘。这里是十座塔的测试阵容。直接点旁边的塔就能切换，图标之间的空隙也可以点。'],
+ ['点塔打开轮盘','g14_wheel.png','金色双箭头可以升级，铜钱用于出售，叉号收起轮盘。单纯移动鼠标不会扣钱。'],
+ ['悬停查看升级','g14_raise.png','移到双箭头上比较属性，青色虚线圈预览新射程。点击花 58 金将连弩升到 2 级。'],
+ ['选择专精','g14_choose.png','三支箭是「连珠」，穿盾箭是「破甲」。移到图标上比较两种效果，再点一个，花 96 金升满。'],
+ ['查看满级战绩','g14_max.png','3 级后显示王冠。悬停查看所选专精、攻击属性、击败数和累计伤害。'],
+ ['更换目标','g14_orders.png','准星选最前，盾牌选强敌，闪电选快兵，三点选密集。青色对勾表示当前目标，也可按 T 循环切换。'],
+ ['金币不够时','g12_upgrade.png','看说明下方的红字。这座火炮需要 88 金，当前有 54 金，还差 34 金。'],
+ ['出售与确认','g12_selling.png','悬停铜钱图标查看返还金额。备战时全额退还，战中须在倒计时内再点一次确认，返还投入的 72% 并向下取整。'],
+ ['12 秒操作演示','Songfeng-Wheel-1440p.mp4','开局用 250 金建一座连弩，升至 2 级，再选破甲升到 3 级，剩余 26 金。']
+];
+const nav=document.querySelector('nav'), scene=document.querySelector('#scene'), clip=document.querySelector('#clip'), source=document.querySelector('#original'), caption=document.querySelector('#caption');
+let active=0;
+function show(i){
+ active=i;const [title,path,note]=steps[i],movie=path.endsWith('.mp4');
+ clip.pause();scene.hidden=movie;clip.hidden=!movie;
+ if(movie){clip.play().catch(()=>{})}else{scene.src=path;scene.alt=title}
+ source.href=path;source.textContent=movie?'打开视频 ↗':'打开原图 ↗';
+ caption.textContent=note;Array.from(nav.children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
+}
+steps.forEach(([title],i)=>{const b=document.createElement('button'),n=document.createElement('span');n.textContent=i===steps.length-1?'▶':String(i+1).padStart(2,'0');b.append(n,title);b.onclick=()=>show(i);nav.appendChild(b)});
+show(0);
+nav.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const dir=['ArrowRight','ArrowDown'].includes(e.key)?1:-1;show((active+dir+steps.length)%steps.length);nav.children[active].focus()});
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>松风关 · 实机画质对比</title>
+<style>
+:root{color-scheme:dark;--paper:#fff1d2;--gold:#ffcf7d;--mint:#92e2c8;--muted:#a3bbb6;--line:#315253}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 15% 0,#163833,#0b2324 46%,#081a1d);min-height:100vh;font:15px/1.5 "Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--paper)}
+button,a{font:inherit;color:inherit;border:none;cursor:pointer;text-decoration:none}
+main{width:min(95vw, max(870px,calc((100dvh - 186px)*16/9)),1920px);margin:auto;padding:18px 0}
+header,footer,nav,.mark,.actions{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:10px}
+.mark{gap:14px}
+.mark svg{width:63px;color:var(--gold)}
+h1{font-family:"STSong","SimSun",serif;font-size:28px;font-weight:600;letter-spacing:5px;margin:0}
+.subtitle{border-left:1px solid var(--line);padding-left:16px;color:var(--muted);letter-spacing:2px}
+nav{gap:5px;flex-wrap:wrap;justify-content:center}
+button,a{background:transparent;border:1px solid transparent;border-radius:9px;padding:7px 14px;white-space:nowrap}
+button:hover,a:hover{background:#264744}
+nav button{color:#d2dfd7}
+nav button[aria-pressed=true]{background:#25514c;border-color:#4d796a;color:var(--mint)}
+button:focus-visible,a:focus-visible,.view:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.view{--split:50%;position:relative;aspect-ratio:16/9;isolation:isolate;background:#061b1c;margin:15px 0;border-radius:12px;box-shadow:0 14px 48px #020e1099,0 0 0 1px #99bead47;overflow:hidden;cursor:ew-resize;user-select:none;touch-action:none}
+.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.line{position:absolute;top:0;left:var(--split);height:100%;background:#fff4cb;width:2px;transform:translateX(-50%);box-shadow:0 0 5px #07191a}
+.line span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#092326ec;border:2px solid #ffe8ab;font:700 25px/1 system-ui;color:var(--gold);box-shadow:0 2px 15px #06161570}
+.view[data-mode=single] .line{display:none}
+.legend{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:14px}
+.legend strong{font-weight:600;color:var(--paper)}
+.legend strong:last-child{color:var(--gold)}
+.actions{gap:4px;font-size:14px}
+.actions button,.actions a{border-color:var(--line);padding:7px 13px}
+.actions button[aria-pressed=true]{color:#102725;background:var(--gold);border-color:var(--gold)}
+.hint{font-size:13px;color:var(--muted)}
+#status{min-height:1.5em;font-size:13px;letter-spacing:1px;color:#94bcb1;text-align:center;margin-top:9px}
+#screen{padding:7px 11px}
+main:fullscreen{width:100vw;padding:10px 2vw;background:#061b1c;display:flex;flex-direction:column;justify-content:center;align-items:center}
+main:fullscreen .view{width:min(96vw,calc((100dvh - 165px)*16/9))}
+main:fullscreen header,main:fullscreen footer{width:min(96vw,calc((100dvh - 165px)*16/9))}
+@media(max-width:1060px){header,footer{flex-wrap:wrap}.hint{display:none}button,a{padding:7px 10px}h1{font-size:22px}.mark{gap:10px}.mark svg{width:42px}.subtitle{font-size:14px;padding-left:8px}.legend{font-size:13px}}
+@media(max-width:860px){header,footer{justify-content:center;gap:12px}nav{flex-basis:100%}.view{margin:12px 0;border-radius:7px}.line span{width:32px;height:32px;font-size:20px}.actions{flex-wrap:wrap;justify-content:center}.actions button,.actions a,button{padding:5px 8px;font-size:13px}#status{letter-spacing:0;font-size:12px}main:fullscreen header{display:none}main:fullscreen .view{width:min(96vw,calc((100dvh - 92px)*16/9))}main:fullscreen footer{width:100%}main:fullscreen .legend,main:fullscreen #status{display:none}}
+</style>
+</head>
+<body>
+<main id="gallery">
+<header>
+<div class="mark">
+<svg viewBox="0 0 90 46" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="52" cy="15" r="14" fill="currentColor"/><path d="M2 36 27 16 40 23 55 9 86 36z" fill="#153331"/><path d="m27 37 21-14 7 5 11-9M1 40h88M19 44h52"/></svg>
+<h1>松风关</h1><span class="subtitle">实机画质对比</span></div>
+<nav id="scenes" aria-label="切换机位"></nav>
+</header>
+<div class="view" id="viewer" tabindex="0" role="slider" aria-label="旧版在左，新版在右，用左右方向键移动分界线" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+<img alt="新版精细画质" id="after" draggable="false"><img alt="旧版" id="before" draggable="false">
+<div class="line" aria-hidden="true"><span>‹ ›</span></div>
+</div>
+<footer>
+<div class="legend"><strong>左 · v0.2.1</strong> ／ <strong>右 · v0.3.0 精细</strong></div>
+<div class="hint">拖动分界线，或用 ← → 细看变化</div>
+<div class="actions"><button data-at="100">旧版</button><button data-at="50">对比</button><button data-at="0">新版</button><a href="#" id="open" target="_blank" rel="noopener">新版原图 ↗</a><button id="screen" title="全屏查看">全屏</button></div>
+</footer>
+<div id="status" role="status"></div>
+</main>
+<script>
+'use strict';
+const q=id=>document.getElementById(id), view=q('viewer'),actions=[...document.querySelectorAll('[data-at]')];
+const views=[['field','全景'],['brook','溪桥'],['gate','城门'],['towers','塔楼'],['start','布防'],['title','主菜单']];
+let position=50,ticket=0;
+function slide(value){
+ position=Math.max(0,Math.min(100,value));
+ view.style.setProperty('--split',position+'%');
+ view.dataset.mode=(position===0||position===100)?'single':'split';
+ view.setAttribute('aria-valuenow',Math.round(position));
+ view.setAttribute('aria-valuetext','旧版占 '+Math.round(position)+'%，新版占 '+Math.round(100-position)+'%');
+ actions.forEach(a=>a.setAttribute('aria-pressed',a.dataset.at==='50'?position>0&&position<100:position===Number(a.dataset.at)));
+}
+async function show(key,title){
+ const token=++ticket;
+ const files=['before','after'].map(dir=>dir+'/g10_'+key+'.png');
+ q('status').textContent='正在载入'+title+'原图…';
+ try{
+ const images=files.map(src=>{const img=new Image();img.src=src;return img});
+ await Promise.all(images.map(img=>img.decode()));
+ if(token!==ticket)return;
+ if(images.some(img=>img.naturalWidth!==1920||img.naturalHeight!==1080))throw Error('resolution');
+ q('before').src=files[0];q('after').src=files[1];q('open').href=files[1];
+ for(const b of q('scenes').children)b.setAttribute('aria-pressed',b.dataset.key===key);
+ q('status').textContent=title+'　·　1920 × 1080　·　同机位游戏截图';
+ }catch(e){if(token===ticket)q('status').textContent='图片载入失败，请检查 before 和 after 文件夹是否完整。'}
+}
+for(const [key,title] of views){
+ const b=document.createElement('button');b.textContent=title;b.dataset.key=key;
+ b.addEventListener('click',()=>show(key,title));q('scenes').appendChild(b);
+}
+const drag=e=>{const box=view.getBoundingClientRect();slide(100*(e.clientX-box.left)/box.width)};
+view.addEventListener('pointerdown',e=>{if(e.button!==0)return;view.setPointerCapture(e.pointerId);drag(e)});
+view.addEventListener('pointermove',e=>{if(view.hasPointerCapture(e.pointerId))drag(e)});
+view.addEventListener('keydown',e=>{
+ const step=e.shiftKey?10:1;
+ const byKey={ArrowLeft:position-step,ArrowRight:position+step,Home:0,End:100,' ':50};
+ if(Object.hasOwn(byKey,e.key)){e.preventDefault();slide(byKey[e.key])}
+});
+actions.forEach(a=>a.addEventListener('click',()=>slide(Number(a.dataset.at))));
+if(!document.fullscreenEnabled)q('screen').hidden=true;
+q('screen').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await q('gallery').requestFullscreen()};
+document.addEventListener('fullscreenchange',()=>{q('screen').textContent=document.fullscreenElement?'退出全屏':'全屏'});
+slide(50);show(...views[0]);
+</script>
+</body></html>

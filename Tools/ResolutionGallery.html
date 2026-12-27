@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>松风关 · 分辨率对比</title>
+<style>
+:root{color-scheme:dark;--paper:#fff1d2;--gold:#ffcf7d;--mint:#92e2c8;--muted:#a3bbb6;--line:#315253}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 15% 0,#163833,#0b2324 46%,#081a1d);min-height:100vh;font:15px/1.5 "Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--paper)}
+button,a{font:inherit;color:inherit;border:none;cursor:pointer;text-decoration:none}
+main{width:min(96vw,max(860px,calc((100dvh - 188px)*16/9)));margin:auto;padding:18px 0}
+header,footer,nav,.mark,.actions{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:10px}
+.mark{gap:14px}
+.mark svg{width:63px;color:var(--gold)}
+h1{font-family:"STSong","SimSun",serif;font-size:28px;font-weight:600;letter-spacing:5px;margin:0}
+.subtitle{border-left:1px solid var(--line);padding-left:16px;color:var(--muted);letter-spacing:2px}
+nav{gap:5px;flex-wrap:wrap;justify-content:center}
+button,a{background:transparent;border:1px solid transparent;border-radius:9px;padding:7px 14px;white-space:nowrap}
+button:hover,a:hover{background:#264744}
+nav button{color:#d2dfd7}
+nav button[aria-pressed=true]{background:#25514c;border-color:#4d796a;color:var(--mint)}
+button:focus-visible,a:focus-visible,.view:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+.view{--split:50%;position:relative;aspect-ratio:16/9;isolation:isolate;background:#061b1c;margin:15px 0;border-radius:12px;box-shadow:0 14px 48px #020e1099,0 0 0 1px #99bead47;overflow:hidden;cursor:ew-resize;user-select:none;touch-action:none}
+.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.line{position:absolute;top:0;left:var(--split);height:100%;background:#fff4cb;width:2px;transform:translateX(-50%);box-shadow:0 0 5px #07191a}
+.line span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#092326ec;border:2px solid #ffe8ab;font:700 25px/1 system-ui;color:var(--gold);box-shadow:0 2px 15px #06161570}
+.view[data-mode=single] .line{display:none}
+.legend{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:14px}
+.legend strong{font-weight:600;color:var(--paper)}
+.legend strong:last-child{color:var(--gold)}
+.actions{gap:4px;font-size:14px}
+.actions button,.actions a{border-color:var(--line);padding:7px 13px}
+.actions button[aria-pressed=true]{color:#102725;background:var(--gold);border-color:var(--gold)}
+.hint{font-size:13px;color:var(--muted)}
+#status{min-height:1.5em;font-size:13px;letter-spacing:1px;color:#94bcb1;text-align:center;margin-top:9px}
+#screen{padding:7px 11px}
+@media(max-width:1060px){header,footer{flex-wrap:wrap}.hint{display:none}button,a{padding:7px 10px}h1{font-size:22px}.mark{gap:10px}.mark svg{width:42px}.subtitle{font-size:14px;padding-left:8px}.legend{font-size:13px}}
+@media(max-width:860px){header,footer{justify-content:center;gap:12px}nav{flex-basis:100%}.view{margin:12px 0;border-radius:7px}.line span{width:32px;height:32px;font-size:20px}.actions{flex-wrap:wrap;justify-content:center}.actions button,.actions a,button{padding:5px 8px;font-size:13px}#status{letter-spacing:0;font-size:12px}}
+
+body{display:grid;align-items:center;min-height:100dvh;grid-template-columns:minmax(0,1fr)}
+main{min-width:0}
+footer,.actions,.legend{flex-wrap:wrap}
+footer{gap:10px}
+.actions{justify-content:center}
+.legend{font-variant-numeric:tabular-nums}
+.actions a,.actions button{padding:7px 11px}
+.actions .gap{border-left:1px solid var(--line);height:23px;margin:0 5px}
+.view[data-mode=single]{cursor:zoom-in}
+.view[data-zoom=true]{cursor:grab}
+.view[data-zoom=true]:active{cursor:grabbing}
+.view[data-mode=single] #before{display:none}
+.view.expanded{position:fixed;inset:0;z-index:10}
+.view.expanded,.view:fullscreen{width:100vw;height:100dvh;background:#020c0b;margin:0;border-radius:0;box-shadow:none}
+#picture{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);overflow:hidden;width:100%;height:100%}
+#picture img{inset:auto;top:0;left:0;width:100%;height:100%;max-width:none;object-fit:fill}
+#viewer[data-zoom=true] img {image-rendering:auto}
+#status{font-variant-numeric:tabular-nums}
+#exitFull{display:none;position:absolute;z-index:3;top:12px;right:12px;box-shadow:0 1px 8px #06181755;background:#092c2df0;color:var(--paper);padding:8px 14px;border:1px solid #9abbb255}
+.view.expanded #exitFull,.view:fullscreen #exitFull{display:block;opacity:0;transition:opacity .15s}
+#exitFull:hover,#exitFull:focus-visible{opacity:1!important}
+@media(pointer:coarse){.view #exitFull{opacity:.88!important}}
+@media(max-height:690px) and (min-width:700px){main{padding:8px 0;width:min(96vw,max(679px,calc((100dvh - 188px)*16/9)))}.view{margin:6px 0}#status{margin-top:3px}footer{gap:4px}header{gap:4px}}
+[hidden]{display:none !important}
+@media(max-width:1160px){footer{justify-content:center}.legend{margin-right:auto}}
+@media(max-width:950px){footer{gap:8px}.legend{justify-content:center;flex-basis:100%}.actions a,.actions button{padding:6px 8px}.actions .gap{display:none}}
+@media(max-width:510px){body{align-items:start}main{padding:20px 0}.legend{font-size:12px;gap:5px}.actions{gap:6px;max-width:345px}.actions button,.actions a{padding:6px 9px}.actions .gap{display:block;border:0;margin:0;flex-basis:100%;height:0}.line span{width:30px;height:30px}.view{margin:18px 0}#status{padding:0 7px}}
+</style>
+</head>
+<body>
+<main id="gallery">
+<header>
+<div class="mark">
+<svg viewBox="0 0 90 46" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="52" cy="15" r="14" fill="currentColor"/><path d="M2 36 27 16 40 23 55 9 86 36z" fill="#153331"/><path d="m27 37 21-14 7 5 11-9M1 40h88M19 44h52"/></svg>
+<h1>松风关</h1><span class="subtitle">分辨率对比</span></div>
+<nav id="scenes" aria-label="切换机位"></nav>
+</header>
+<div class="view" id="viewer" tabindex="0" aria-label="拖动分界线查看升级前后的画面" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" role="slider">
+  <div id="picture">
+    <img alt="松风关新版全景" id="after" draggable="false">
+    <img alt="松风关旧版全景" id="before" draggable="false">
+    <div class="line" aria-hidden="true"><span>‹ ›</span></div>
+  </div>
+  <button type="button" id="exitFull" aria-label="退出全屏">退出全屏</button>
+</div>
+<footer>
+  <div class="legend" id="legend"><strong>左 · 2048 × 1152</strong> ／ <strong>右 · 2560 × 1440</strong></div>
+  <div class="actions">
+    <button data-mode="before">旧版</button><button data-mode="split">对比</button><button data-mode="native">原生 1440p</button><button data-mode="uhd">4K</button>
+    <span class="gap" aria-hidden="true"></span>
+    <button id="pixels" title="一个图像像素对应一个屏幕物理像素">1∶1</button><a href="Native/g10_field.png" id="open" target="_blank" rel="noopener">原图 ↗</a><button id="screen" title="全屏看图，按 Esc 返回">全屏</button>
+  </div>
+</footer>
+<div id="status" role="status">载入原图…</div>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const view=el('viewer'),picture=el('picture'),left=el('before'),right=el('after');
+const views=[['field','全景'],['brook','溪桥'],['gate','城门'],['towers','塔楼'],['start','布防'],['title','主菜单']];
+const modes={before:['Before',2048,1152,'旧版全屏'],native:['Native',2560,1440,'新版全屏'],uhd:['4K',3840,2160,'4K 渲染']};
+let scene=0,mode='split',position=50,zoom=false,offsetX=0,offsetY=0,ticket=0,drag=null,ready=false;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function divider(value){
+  position=clamp(value,0,100);
+  view.style.setProperty('--split',position+'%');
+  view.setAttribute('aria-valuenow',Math.round(position));
+  view.setAttribute('aria-valuetext','旧版占 '+Math.round(position)+'%，新版占 '+Math.round(100-position)+'%');
+}
+function arrange(){
+  const w=view.clientWidth,h=view.clientHeight,dpr=window.devicePixelRatio||1;
+  const pw=zoom?w:Math.min(w,h*16/9),ph=zoom?h:pw*9/16;
+  picture.style.width=pw+'px';picture.style.height=ph+'px';
+  if(zoom&&right.naturalWidth){
+    const iw=right.naturalWidth/dpr,ih=right.naturalHeight/dpr;
+    const maxX=Math.max(0,(iw-pw)/2),maxY=Math.max(0,(ih-ph)/2);
+    offsetX=clamp(offsetX,-maxX,maxX);offsetY=clamp(offsetY,-maxY,maxY);
+    const align=n=>Math.round(n*dpr)/dpr;
+    right.style.cssText='width:'+iw+'px;height:'+ih+'px;left:'+align((pw-iw)/2+offsetX)+'px;top:'+align((ph-ih)/2+offsetY)+'px';
+  }else right.style.cssText='';
+}
+function refresh(){
+ const split=mode==='split',m=modes[split?'native':mode],title=views[scene][1];
+ view.dataset.mode=split?'split':'single';view.dataset.zoom=String(zoom);
+ view.setAttribute('role',split?'slider':'group');
+ view.setAttribute('aria-label',split?'左为旧版，右为新版。左右键移动分界线。':title+'，'+m[3]+'。回车切换原始像素，左右键换机位。');
+ if(split){view.setAttribute('aria-valuemin',0);view.setAttribute('aria-valuemax',100);divider(position);}
+ else for(const attr of ['aria-valuemin','aria-valuemax','aria-valuenow','aria-valuetext'])view.removeAttribute(attr);
+ el('legend').innerHTML=split?'<strong>左 · 2048 × 1152</strong> ／ <strong>右 · 2560 × 1440</strong>':'<strong>'+m[3]+'</strong> · <strong>'+m[1]+' × '+m[2]+'</strong>';
+ for(const b of document.querySelectorAll('button[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===mode);
+ for(const b of el('scenes').children)b.setAttribute('aria-pressed',Number(b.dataset.index)===scene);
+ el('pixels').setAttribute('aria-pressed',String(zoom));
+ el('pixels').textContent=zoom?'适应窗口':'1∶1';
+ el('open').textContent=split?'新版原图 ↗':'原图 ↗';
+ el('status').textContent=!ready?'载入'+title+'原图…':title+'　·　'+(split?'同机位游戏截图　拖动分界线查看细节，按 F 全屏':'游戏原图　'+(zoom?'1∶1 物理像素　拖动平移，点击还原':'点击按原始像素查看，按 ← → 切换机位'));
+ arrange();
+}
+async function show(index=scene,next=mode,magnify=false){
+ const token=++ticket;
+ scene=(index+views.length)%views.length;mode=next;zoom=!!magnify;offsetX=offsetY=0;ready=false;drag=null;
+ const [key,title]=views[scene],split=mode==='split',sets=split?['native','before']:[mode];
+ const files=sets.map(s=>modes[s][0]+'/g10_'+key+'.png');
+ el('open').href=files[0];picture.style.visibility='hidden';refresh();
+ try{
+   const images=files.map(src=>{const i=new Image();i.src=src;return i});
+   await Promise.all(images.map(img=>img.decode()));if(ticket!==token)return;
+   if(images.some((img,i)=>img.naturalWidth!==modes[sets[i]][1]||img.naturalHeight!==modes[sets[i]][2]))throw Error('size');
+   right.src=files[0];right.alt=title+' · '+modes[sets[0]][3];
+   if(split){left.src=files[1];left.alt=title+' · 旧版全屏'}
+   await Promise.all((split?[left,right]:[right]).map(i=>i.decode()));
+   if(ticket!==token)return;
+   ready=true;picture.style.visibility='visible';refresh();
+ }catch(error){if(ticket===token)el('status').textContent='未能载入原图。请确认旁边的 Before、Native、4K 三个文件夹完整。'}
+}
+function switchZoom(point){
+  if(!ready)return;
+  if(mode==='split'){show(scene,'native',true);return}
+  const box=picture.getBoundingClientRect();
+  zoom=!zoom;offsetX=offsetY=0;
+  if(zoom&&point){
+    offsetX=(.5-(point.clientX-box.left)/box.width)*right.naturalWidth/(window.devicePixelRatio||1);
+    offsetY=(.5-(point.clientY-box.top)/box.height)*right.naturalHeight/(window.devicePixelRatio||1);
+  }
+  refresh();
+}
+views.forEach(([key,title],i)=>{
+ const b=document.createElement('button');b.textContent=title;b.dataset.index=i;b.onclick=()=>show(i,mode,zoom);el('scenes').appendChild(b);
+});
+for(const b of document.querySelectorAll('button[data-mode]'))b.onclick=()=>{position=50;show(scene,b.dataset.mode)};
+el('pixels').onclick=()=>switchZoom();
+function slide(e){const b=picture.getBoundingClientRect();divider(100*(e.clientX-b.left)/b.width)}
+view.addEventListener('pointerdown',e=>{
+ if(e.target===el('exitFull')||e.button!==0||!ready||drag)return;
+ view.setPointerCapture(e.pointerId);
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:offsetX,oy:offsetY,moved:false};
+ if(mode==='split')slide(e);
+});
+view.addEventListener('pointermove',e=>{
+ if(!drag||e.pointerId!==drag.id)return;
+ if(mode==='split'){slide(e);return}
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
+ if(zoom){offsetX=drag.ox+dx;offsetY=drag.oy+dy;arrange()}
+});
+view.addEventListener('pointerup',e=>{
+ if(!drag||e.pointerId!==drag.id)return;
+ if(mode!=='split'&&!drag.moved)switchZoom(e);
+ drag=null;
+});
+view.addEventListener('lostpointercapture',()=>{drag=null});
+function full(){
+ if(document.fullscreenElement){document.exitFullscreen();return}
+ if(view.classList.contains('expanded')){view.classList.remove('expanded');arrange();return}
+ const maximize=()=>{view.classList.add('expanded');view.focus();arrange()};
+ if(!document.fullscreenEnabled)maximize();
+ else view.requestFullscreen().catch(maximize);
+}
+el('screen').onclick=full;
+el('exitFull').onclick=full;
+document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)view.focus();arrange()});
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.key==='Escape'&&view.classList.contains('expanded')){full();return}
+ const step=e.shiftKey?10:2;
+ if(e.key==='f'||e.key==='F'){full();return}
+ if(e.key==='1'||e.key==='2'||e.key==='3'||e.key==='4'){
+    position=50;show(scene,['before','split','native','uhd'][Number(e.key)-1]);return;
+ }
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   e.preventDefault();
+   const direction=e.key==='ArrowLeft'?-1:1;
+   if(mode==='split')divider(position+direction*step);
+   else show(scene+direction,mode,zoom);
+ }else if(e.target===view){
+   if(mode==='split'){
+     if(['Home','End',' '].includes(e.key)){e.preventDefault();divider(e.key==='Home'?0:e.key==='End'?100:50)}
+   }else if(e.key==='Enter'||e.key===' '){e.preventDefault();switchZoom()}
+ }
+});
+new ResizeObserver(arrange).observe(view);
+window.addEventListener('resize',arrange);
+show();
+</script>
+</body></html>

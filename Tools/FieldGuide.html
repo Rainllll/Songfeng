@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data: file:; script-src 'unsafe-inline'; base-uri 'none'">
+<title>松风关 · 实机手册</title>
+<style>
+:root{--paper:#f6f2e8;--ink:#142e2b;--soft:#526561;--jade:#185045;--hair:#d4cfc0;--leaf:#195a4b;--brass:#93642d;--serif:'STZhongsong','Songti SC','SimSun',serif;--radius:13px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 'Microsoft YaHei UI','PingFang SC',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,a{color:inherit;font:inherit;cursor:pointer;transition:background-color .16s,border-color .16s,color .16s}
+button{padding:0;border:0;background:none}button:focus-visible,a:focus-visible{outline:3px solid #db9f43;outline-offset:3px}
+h1,h2,p{margin:0}main{max-width:1770px;width:92vw;margin:0 auto;padding:clamp(15px,3vh,36px) 0}
+header,.brand,.bar,.arrows,.topics,.step,.status,.control,footer,.mast{display:flex;align-items:center}
+header,.bar,footer,.mast{justify-content:space-between}
+header{margin-bottom:clamp(22px,3.4vh,38px);padding-bottom:clamp(15px,2.8vh,29px);border-bottom:1px solid var(--hair);gap:16px 22px}
+.brand{gap:14px}.seal{display:block;width:49px;height:49px}.brand strong{font:700 31px/1.1 var(--serif);letter-spacing:.12em}
+.brand span{color:var(--soft);font-size:14px;letter-spacing:.14em;padding-left:17px;border-left:1px solid var(--hair)}
+.topics{gap:5px}.topics button{font-weight:600;padding:10px clamp(10px,1.5vw,25px);font-size:16px;white-space:nowrap;border-radius:99px}
+.topics button:hover,.step:hover{background-color:#e5e5d8}
+.topics button[aria-pressed=true]{background:var(--jade);color:#fff9e7}
+.topics small{font:600 13px/1.4 Consolas,monospace;border:1px solid currentColor;display:inline-block;padding:0 5px;margin-right:9px;border-radius:5px;opacity:.76;vertical-align:2px}
+.topics button[aria-pressed=true] small{color:#ffe1a1;opacity:1}
+.scene{display:grid;grid-template-columns:minmax(0,1fr) clamp(278px,24%,400px);gap:clamp(25px,3vw,60px);align-items:stretch}
+.screen{position:relative;align-self:center;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:var(--radius);box-shadow:0 14px 28px -17px #102e2cc2;background:var(--ink);cursor:zoom-in}
+.screen img{display:block;width:100%;height:auto;object-fit:contain}.screen:after{content:'';position:absolute;inset:0;border-radius:inherit;border:1px solid #0003;pointer-events:none}
+aside{display:flex;flex-direction:column;padding:clamp(4px,1.2vw,24px) 0;justify-content:space-between;gap:18px}
+.status{gap:11px;color:var(--brass);font-weight:600;font-size:14px;letter-spacing:.08em}
+.status b{font:600 16px/1.5 Consolas,monospace}.status i{width:20px;height:1px;background:#aa895b}
+h1{font:700 clamp(26px,2.25vw,43px)/1.42 var(--serif);margin:clamp(12px,1.2vw,24px) 0 14px;letter-spacing:.015em;text-wrap:balance}
+#blurb{font-size:clamp(15px,1.08vw,19px);line-height:1.9;color:var(--soft);text-wrap:pretty}
+.control{margin-top:clamp(17px,2vw,37px);font-size:14px;gap:11px;color:var(--leaf);font-weight:600}
+kbd{line-height:1.3;font-weight:600;font-family:inherit;font-size:14px;display:inline-flex;align-items:center;justify-content:center;min-width:34px;padding:3px 9px;border-radius:6px;background:#fdfbf3;border:1px solid #aebbb1;box-shadow:0 2px 0 #d6d9ce;white-space:nowrap}
+.bar{gap:10px;border-top:1px solid var(--hair);padding-top:19px;font-size:14px}
+.arrows{gap:11px}.arrows button,.mast button{display:grid;place-items:center;width:42px;aspect-ratio:1;border-radius:50%;border:1px solid #8ea296}
+.arrows button:last-child{background:var(--jade);color:#fff9e7;border-color:var(--jade)}
+.arrows button:hover{color:#fff;background:#267260;border-color:#267260}
+.arrows svg,.bar svg,.mast svg{width:21px;height:21px}
+.bar button{display:flex;align-items:center;justify-content:center;gap:8px}
+#zoom:hover{color:#277261}
+#steps{margin-top:clamp(24px,4vh,47px);padding-top:2px;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));border-top:1px solid var(--hair);gap:5px}
+.step{position:relative;justify-content:center;gap:9px;padding:16px 4px;font-size:clamp(14px,1vw,16px);color:var(--soft);white-space:nowrap;border-radius:0 0 6px 6px}
+.step b{font:400 13px/1.3 Consolas,monospace;color:var(--brass)}
+.step[aria-current=step]{color:var(--leaf);font-weight:700;background:#e4e9dc}
+.step[aria-current=step]:before{content:'';position:absolute;top:-3px;height:3px;left:0;right:0;background:var(--leaf)}
+footer{font-size:13px;line-height:1.8;color:var(--soft);margin-top:clamp(16px,3vh,36px);gap:14px;flex-wrap:wrap}footer a{color:var(--leaf);text-underline-offset:5px}
+dialog{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#071917;color:#f4f1dd}
+body:has(dialog[open]){overflow:hidden}
+.mast{height:58px;gap:15px;padding:8px 22px;background:#0e2925}.mast h2{font-size:16px;margin-right:auto}.mast button{width:36px;color:white}.mast button:hover{background:#36524d}
+.mast a{color:#ffde99;font-size:14px;text-underline-offset:4px}
+#large{display:block;width:100%;height:calc(100dvh - 58px);object-fit:contain;cursor:zoom-out}
+@media(max-width:1150px){.scene{grid-template-columns:minmax(0,1fr) 267px;gap:22px}.step{gap:6px}.step b{font-size:11px}.brand{gap:10px}aside{padding:0}.status{font-size:13px}.bar{padding-top:13px}.topics button{font-size:15px}#steps{grid-template-columns:repeat(min(var(--n),4),minmax(0,1fr))}}
+@media(max-width:960px){main{width:92vw}header{flex-wrap:wrap}.scene{display:flex;flex-direction:column;gap:24px}aside{gap:20px}.bar{padding-top:15px}.topics button{padding:10px 15px}.step{font-size:15px}#blurb{font-size:16px}.brand span{display:none}.control{margin-top:15px}h1{font-size:30px}}
+@media(max-width:720px){main{padding-top:16px}header{gap:15px;padding-bottom:11px;margin-bottom:17px}.brand span{display:inline;font-size:13px}.brand strong{font-size:26px}.brand .seal{width:39px;height:39px}.topics{justify-content:space-between;width:100%;gap:0}.topics button{font-size:14px;flex:1;padding:10px 0}.topics small{margin-right:5px;font-size:11px;padding:0 4px}.step{padding:13px 2px;font-size:14px}.step b{display:none}h1{font-size:25px}#blurb{font-size:15px}.bar,.control{font-size:14px}footer{font-size:12px;gap:6px}.mast{padding:6px 10px;gap:7px}.mast h2,.mast a{font-size:13px}.mast button{width:32px}.screen{border-radius:8px}.scene{gap:20px}}
+@media(max-width:350px){.topics small{display:none}.step{font-size:12px}}
+@media(min-width:1100px) and (max-aspect-ratio:2/1) and (min-aspect-ratio:17/10){main{width:min(92vw,170vh)}}
+@media(min-aspect-ratio:2/1) and (min-width:1100px){main{width:min(90vw,166vh);min-width:1000px}}
+@media(min-width:1101px) and (min-aspect-ratio:17/10){main{padding:2vh 0}header{padding-bottom:1.8vh;margin-bottom:2.6vh}#steps{margin-top:3vh}footer{margin-top:2.3vh}}
+@media(prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="arr" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 52 52" class="seal" aria-hidden="true"><path d="M3 10 10 3H42L49 10V42L42 49H10L3 42Z" fill="#164f43"/><g fill="none" stroke="#e2c07b" stroke-linejoin="round" stroke-linecap="round"><path d="M6 11 11 6H41L46 11V41L41 46H11L6 41Z"/><path stroke-width="2" d="M26 10 17 23 22 22 13 32 22 30 14 37 26 32 38 37 30 30 39 32 30 22 35 23Z M26 33v7"/></g></svg><strong>松风关</strong><span>实机手册</span></div>
+<nav id="topics" class="topics" aria-label="功能"></nav>
+</header>
+<section class="scene" aria-label="实机画面和解说">
+<button class="screen" type="button" id="screen" aria-label="放大查看实机截图"><img id="shot" width="2560" height="1440" src="g16_lost.png" alt="城门失守战报"></button>
+<aside>
+<div aria-live="polite" aria-atomic="true"><div class="status"><b id="count"></b><i></i><span id="label"></span></div>
+<h1 id="title">松风关实机手册</h1><p id="blurb"></p>
+<div class="control"><kbd id="key"></kbd><span id="use"></span></div></div>
+<div class="bar">
+<button id="zoom" type="button"><svg aria-hidden="true"><use href="#expand"/></svg>放大画面</button>
+<div class="arrows"><button type="button" data-step="-1" aria-label="上一张"><svg aria-hidden="true" style="transform:rotate(180deg)"><use href="#arr"/></svg></button><button type="button" data-step="1" aria-label="下一张"><svg aria-hidden="true"><use href="#arr"/></svg></button></div>
+</div>
+</aside>
+</section>
+<nav id="steps" aria-label="选择画面"></nav>
+<footer><span>松风关 v0.3.6　·　Windows 实机截图　·　2560 × 1440</span><span>← → 切换画面　·　Esc 退出放大　·　<a id="file" href="g16_lost.png" target="_blank" rel="noopener">查看原图 ↗</a></span></footer>
+</main>
+<dialog id="viewer" aria-labelledby="bigCaption">
+<div class="mast"><h2 id="bigCaption"></h2><a id="raw" target="_blank" rel="noopener" href="g16_lost.png">原图 ↗</a><button type="button" data-step="-1" aria-label="上一张"><svg aria-hidden="true" style="transform:rotate(180deg)"><use href="#arr"/></svg></button><button type="button" data-step="1" aria-label="下一张"><svg aria-hidden="true"><use href="#arr"/></svg></button><button type="button" aria-label="关闭放大" id="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" fill="none" stroke-width="2" d="M5 5l14 14M5 19 19 5"/></svg></button></div>
+<img id="large" alt="实机画面">
+</dialog>
+<script>
+'use strict';
+const groups=[
+  {
+    "id": "report",
+    "group": "战报复盘",
+    "abbr": "F",
+    "items": [
+      [
+        "g16_lost.png",
+        "失守原因",
+        "巨像带着 5.8% 生命进了城",
+        "本局六座塔全是火炮。3 号炮直到第 26 秒才首次瞄准巨像，本波一共瞄准了 6 次。战报建议只改它的目标，不用花金币。",
+        "F",
+        "在战报里查看阵地"
+      ],
+      [
+        "g16_opening.png",
+        "查看阵地",
+        "先找到该调整的那座塔",
+        "金圈标在左下弯道的 3 号炮。回看显示开战时有 12 点城防、90 金。选中任意塔位后，都能查看这一波的伤害和击败数。",
+        "鼠标左键",
+        "选中塔位"
+      ],
+      [
+        "g16_locate.png",
+        "定位重试",
+        "点盾牌，改为「强敌」优先",
+        "选择「定位重试」后，原阵恢复，塔旁轮盘自动打开。金圈指出建议操作。这里的「强敌」优先锁定生命上限最高的敌人。",
+        "R",
+        "在失守回看中定位重试"
+      ],
+      [
+        "g16_won.png",
+        "满城防通关",
+        "同一阵地，守住全部 12 点城防",
+        "只把 3 号炮从「密集」切到「强敌」，没有施放陨火。第 34.7 秒击败巨像，整局 96 名敌人全数拦下。",
+        "F",
+        "从胜利战报回看"
+      ],
+      [
+        "g16_victorymap.png",
+        "瞄准记录",
+        "3 号炮提前 10.1 秒瞄准巨像",
+        "第 15.9 秒首次瞄准巨像，共瞄准 14 次。3 号炮对巨像造成 2937 点伤害，包含溅射与持续伤害。",
+        "Esc",
+        "回到战报"
+      ],
+      [
+        "g18_build.png",
+        "空位建塔",
+        "如果开战时一座塔都没有",
+        "另一局空阵在第二波失守。定位重试时有 285 金，金角框标出 3 号位的火炮。确认建造才会花 112 金。不放陨火推演，能多拦下 10 名敌人，仍需支援。",
+        "Z",
+        "备战时撤销建造"
+      ],
+      [
+        "g18_replacement.png",
+        "失守时",
+        "战中换过塔，怎么查战绩",
+        "另一局第五波，3 号火炮被卖掉，原位建了霜塔。切到「失守时」可以核对新霜塔的 772 点伤害和 16 次碎冰助攻。",
+        "鼠标左键",
+        "切换两种布阵"
+      ],
+      [
+        "g18_original.png",
+        "重试时",
+        "回到开战前的炮塔和金币",
+        "切到「重试时」，3 号位显示原来的三级火炮和它出售前的 2810 点伤害。重试可用 90 金。来回切换视图不会改变进度或花费金币。",
+        "Esc",
+        "退出回看"
+      ]
+    ]
+  },
+  {
+    "id": "intel",
+    "group": "敌情预告",
+    "abbr": "Q",
+    "items": [
+      [
+        "g16_intel.png",
+        "悬停预览",
+        "第 10 个登场的是巨像",
+        "备战时悬停顶部兵种。第五波的巨像约在第 6.3 秒登场，生命 3640，弩箭减伤 40%。一旦进城，就会扣掉 12 点城防。",
+        "Q",
+        "轮看本波兵种"
+      ],
+      [
+        "g16_pinned.png",
+        "固定敌情",
+        "巨像来了，陨火还要等多久",
+        "点一下兵种，情报卡会停靠到地图边缘。这里把开战时的冷却设为 10 秒，用来演示巨像登场后还要等 3.7 秒。提示按实际冷却计算。",
+        "右键",
+        "收起固定的情报卡"
+      ]
+    ]
+  },
+  {
+    "id": "combat",
+    "group": "战斗反馈",
+    "abbr": "E",
+    "items": [
+      [
+        "g17_preview.png",
+        "瞄准陨火",
+        "蓝色标记圈出可碎冰的敌人",
+        "这一发覆盖巨像和一名士兵。预计命中 2 名，可碎冰 1 名，击败 1 名。敌人会移动，想仔细选点可以先按空格暂停。",
+        "E",
+        "瞄准陨火"
+      ],
+      [
+        "g17_impact.png",
+        "落点反馈",
+        "陨火落下，核对预览与结果",
+        "暂停下在同一位置施放。实际命中 2 名，击败 1 名，触发 1 次碎冰，造成 648 点伤害。右键取消或点空地，不消耗技能。",
+        "鼠标左键",
+        "在选定位置施放"
+      ],
+      [
+        "g17_assist.png",
+        "战中对比",
+        "哪座霜塔帮上了忙",
+        "战中按 Tab，已有塔显示总伤害，霜塔加列本波碎冰助攻。若多座霜塔重叠，助攻归最后施加减速的那座塔。",
+        "Tab",
+        "显示或收起对比"
+      ],
+      [
+        "g17_benefit.png",
+        "霜塔战绩",
+        "154 点直接伤害，助攻增伤 572 点",
+        "选中 5 号霜塔可查到本波 6 次碎冰助攻。572 点只计算额外打掉的生命，伤害总表已经计入火炮和陨火。",
+        "F",
+        "在战报里回看塔位"
+      ]
+    ]
+  }
+];
+const byId=id=>document.getElementById(id);
+const count=num=>String(num).padStart(2,'0');
+const nav=byId('topics'), menu=byId('steps'), viewer=byId('viewer');
+let section=-1, index=0;
+for (const [i,g] of groups.entries()){
+  const button=document.createElement('button');
+  button.type='button';
+  const key=document.createElement('small');
+  key.textContent=g.abbr;
+  button.append(key,g.group);
+  button.onclick=()=>render(i,0);
+  nav.append(button);
+}
+function render(i,j){
+  const group=groups[i], items=group.items;
+  const [image,subtitle,headline,text,key,meaning]=items[j];
+  if(section!==i){
+    section=i;
+    [...nav.children].forEach((e,n)=>e.setAttribute('aria-pressed',String(i===n)));
+    menu.replaceChildren();
+    menu.style.setProperty('--n',String(items.length));
+    for (const [number,item] of items.entries()){
+      const b=document.createElement('button');
+      b.type='button';b.className='step';
+      const label=document.createElement('b');label.textContent=count(number+1);
+      b.append(label,item[1]);b.onclick=()=>render(i,number);menu.append(b);
+    }
+  }
+  index=j;
+  [...menu.children].forEach((e,n)=>e.setAttribute('aria-current',n===j?'step':'false'));
+  byId('count').textContent=count(j+1)+' / '+count(items.length);
+  byId('label').textContent=subtitle;
+  byId('title').textContent=headline;
+  byId('blurb').textContent=text;
+  byId('key').textContent=key;
+  byId('use').textContent=meaning;
+  byId('shot').src=image;byId('shot').alt=group.group+' · '+headline;
+  byId('file').href=image;
+  if(viewer.open)bigImage();
+  document.title=group.group+' · '+subtitle+' | 松风关';
+  const anchor='#'+group.id+'-'+(j+1);
+  if(location.hash!==anchor)history.replaceState(null,'',anchor);
+}
+function jump(){
+  const [code,no]=location.hash.slice(1).split('-'), n=Number(no)-1;
+  const selected=Math.max(0,groups.findIndex(g=>g.id===code));
+  render(selected,Number.isInteger(n)&&groups[selected].items[n]?n:0);
+}
+function move(delta){
+  let i=section,j=index+delta;
+  if(j>=groups[i].items.length){i=(i+1)%groups.length;j=0}
+  if(j<0){i=(i+groups.length-1)%groups.length;j=groups[i].items.length-1}
+  render(i,j);
+}
+function bigImage(){
+  const img=byId('shot');
+  byId('large').src=img.src;byId('large').alt=img.alt;byId('raw').href=img.src;
+  byId('bigCaption').textContent=groups[section].group+' · '+byId('label').textContent;
+}
+function openLarge(){bigImage();viewer.showModal()}
+byId('zoom').onclick=byId('screen').onclick=openLarge;
+byId('close').onclick=byId('large').onclick=()=>viewer.close();
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>move(Number(b.dataset.step)));
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault();move(e.key==='ArrowLeft'?-1:1);
+  }else if(!viewer.open){
+    const next=groups.findIndex(g=>g.abbr===e.key.toUpperCase());
+    if(next>=0){e.preventDefault();render(next,0)}
+  }
+});
+window.addEventListener('hashchange',jump);jump();
+</script>
+</body>
+</html>
