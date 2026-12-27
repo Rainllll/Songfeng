@@ -1,10 +1,31 @@
-# 松风关 v0.3.6
+# 松风关 v0.4.0
 
-独立的 UE 5.8 C++ 单机塔防项目。当前版本只维护松风关山道，一张地图、十个塔位、五波敌人。原来的 PlayLab 试玩合集独立保留。此工程没有引用 PlayLab 的代码、资源目录或存档。
+UE 5.8 C++ 单机塔防。两关均可直接进入，每关有 10 个塔位、5 波敌军和 12 点城防。连弩、火炮、霜塔都能升至三级，满级时可从两个专精中选一个。
+
+| 关卡 | 地形 | 初始金币 | 敌军 | 布防重点 |
+| --- | --- | ---: | ---: | --- |
+| 1 · 松风关 | 秋林山道，49.2 米 | 250 | 96 | 在弯道延长射击时间，霜塔配合火炮碎冰 |
+| 2 · 寒川渡 | 北桥 42.1 米，南桥 38.1 米 | 290 | 114 | 兼顾南桥疾行与北桥甲兵，控制汇流口 |
+
+![寒川渡双桥实机战斗](Docs/Images/Frostford.png)
 
 ## 直接试玩
 
-本机打包版本在 `E:\GameBuilds\Songfeng\Songfeng.exe`。先读[操作与开局](Docs/玩法说明.txt)。初始可以在左边大弯内侧放火炮，中央补霜塔，随后在右边大弯内侧补连弩。备战时按 Q 看敌情，Tab 比较塔位，空格开战或战术暂停，E 瞄准陨火。H 打开图鉴，结算按 F 回看阵地。直接启动可加 `-SFFastStart`，有进度时回到上次布防。
+本机运行 `E:\GameBuilds\Songfeng\Songfeng.exe`。主菜单点关卡名或按 **1 / 2** 选关，回车开始或继续。第一关胜利时，回车进入寒川渡，R 重玩本关。加 `-SFFastStart -SFChapter=2` 可直接进入第二关，有布阵时续玩。
+
+在寒川渡试试 **8 号位火炮、7 号位霜塔、6 号位连弩**，共用 266 金币。备战时按 Q 看敌情，Tab 比较塔位，空格开战或战术暂停，E 瞄准陨火。H 打开图鉴，结算按 F 回看阵地。详见[操作与开局](Docs/玩法说明.txt)。
+
+## 从 GitHub 开始
+
+源码在私有仓库 [Rainllll/Songfeng](https://github.com/Rainllll/Songfeng)。`main` 保存已验证的改动，`v0.3.6` 是单关基线。Git 跟踪源码、设计数据、UE 素材和构建工具。引擎、缓存、IDE 配置、玩家存档与分享包均留在本地。
+
+在有仓库权限且已配置 SSH 的 Windows 开发机上，使用空目录克隆。安装 UE 5.8、Visual Studio 2022 的 C++ 游戏开发工具和 Windows SDK 后运行以下命令。引擎和缓存不在默认位置时，按下方的本机开发说明传参。
+
+```powershell
+git clone git@github.com:Rainllll/Songfeng.git
+Set-Location -LiteralPath '.\Songfeng'
+.\Tools\BuildWindows.ps1 -Mode Play -Chapter 2
+```
 
 ## 从哪里看游戏代码
 
@@ -12,9 +33,15 @@
 
 1. [Stage.cpp](Source/Songfeng/Core/Stage.cpp) 的 `APassTable::BeginPlay` 创建游戏会话。`Tick` 每帧调用 [Flow.cpp](Source/Songfeng/Core/Flow.cpp) 的 `FPassSession::Frame`。
 2. `ReadControls` 读取键鼠。左键按下与松开落在同一控件才触发操作。[Navigation.cpp](Source/Songfeng/Core/Navigation.cpp) 管理菜单焦点。`Command` 处理菜单，再把战场操作送到 [Commands.cpp](Source/Songfeng/Battle/Commands.cpp) 的 `Pass::Actions`。
-3. [Simulation.cpp](Source/Songfeng/Battle/Simulation.cpp) 的 `TickBattle` 处理出兵、移动、选敌、攻击与波次。只改价格、射程、兵力或波次时，先看 [Pass.json](Content/Design/Pass.json)。
+3. [Simulation.cpp](Source/Songfeng/Battle/Simulation.cpp) 的 `TickBattle` 处理出兵、移动、选敌、攻击与波次。通用塔价、射程、敌兵与技能参数在 [Pass.json](Content/Design/Pass.json)，第二关独有的路线、兵力和出场顺序在 [Frostford.json](Content/Design/Frostford.json)。
 4. [Menus.cpp](Source/Songfeng/UI/Menus.cpp) 的 `FPassSession::Paint` 按页面绘制标题、暂停、设置和战场。[Field.cpp](Source/Songfeng/UI/Field.cpp) 画战场信息，[Placement.cpp](Source/Songfeng/UI/Placement.cpp) 画选址和悬停预览，[Levels.cpp](Source/Songfeng/UI/Levels.cpp) 画塔旁菜单和等级牌，[Toolbar.cpp](Source/Songfeng/UI/Toolbar.cpp) 画底栏，[Guide.cpp](Source/Songfeng/UI/Guide.cpp) 画图鉴，[Report.cpp](Source/Songfeng/UI/Report.cpp) 画战报。
 5. 修改色彩和边框先看 [Panels.h](Source/Songfeng/UI/Panels.h) 与 [Canvas.h](Source/Songfeng/Core/Canvas.h)。塔楼图标在 [Symbols.h](Source/Songfeng/UI/Symbols.h)，题字与山景在 [Wordmark.h](Source/Songfeng/UI/Wordmark.h)。
+
+### v0.4.0 寒川渡
+
+- [Rules.cpp](Source/Songfeng/Battle/Rules.cpp) 读取两关的设计文件。每个敌人的 `Entry` 记录来路，`Dist` 记录沿该路走过的距离。「最前」按到城门的剩余距离排序。汇合后共享同一条路，覆盖统计只计一次。
+- [Winter.cpp](Source/Songfeng/Scene/Winter.cpp) 生成冬季地貌、梅树、烽灯、路口和飘雪。两关共用 `PinePass.umap` 中的战场组件，切关时重新生成地形与建筑。
+- [Campaign.cpp](Source/Songfeng/Tests/Campaign.cpp) 覆盖实际选关、续玩、胜负战报、第一关通关后转场。[CrossingChecks.cpp](Source/Songfeng/Tests/CrossingChecks.cpp) 校验路线、两桥高度、逐兵出场、寻敌和射程。
 
 ### v0.3.6 战报、敌情和战斗反馈
 
@@ -119,11 +146,12 @@ Set-Location -LiteralPath 'E:\UnrealProjects\Songfeng'
 
 三种构建模式可单独执行。Play 会启动独立预览，使用 `E:\UnrealCache\Songfeng\DesignTests` 作为测试目录。Package 生成 `Saved\StagedBuilds\Windows`，不会替换本机发布版。引擎路径、缓存路径和并发数可分别传 `-EngineRoot`、`-CacheRoot`、`-Jobs`。重新生成 Visual Studio 解决方案可右击 uproject 使用 Generate Visual Studio project files。
 
-## 只调整现有关卡
+## 关卡与代码结构
 
 | 位置 | 负责的内容 |
 | --- | --- |
-| [Pass.json](Content/Design/Pass.json) | 初始经济、城防、陨火、碎冰、路线与塔位、基础属性、出场顺序和波间奖金 |
+| [Pass.json](Content/Design/Pass.json) | 两关共用的塔楼、兵种和技能。另含第一关的经济、路线、塔位与五波数据 |
+| [Frostford.json](Content/Design/Frostford.json) | 第二关经济、路线、塔位与五波数据。南路 `southRoad` 的末点必须位于北路 `road` 的中间节点。每个 `units` 字符都对应一个 `entries` 字符，N 为北桥，S 为南桥 |
 | [Rules.cpp](Source/Songfeng/Battle/Rules.cpp) | 配置读取、路段相交、存档编解码和收支校验 |
 | [Commands.cpp](Source/Songfeng/Battle/Commands.cpp) | 建造、升级、锁敌优先级、出售、撤销重做和主动技能 |
 | [Simulation.cpp](Source/Songfeng/Battle/Simulation.cpp) | 固定步长模拟、投射物、控制效果、巨像、战果和计分 |
@@ -161,13 +189,13 @@ $scriptPath = (Resolve-Path -LiteralPath '.\Tools\CreateMaterials.py').Path
 
 ## 存档和进度
 
-备战时保存当前阵容，开战后保留波首快照，重试恢复波首城防、金币、冷却、累计战果与塔。备战阶段最多保留 64 步撤销和重做记录。撤销后修改布阵会清空重做记录，跨进程和开战后清空两种记录。通关会移除当前进度，另存最高分、星数和胜利次数。
+备战时保存当前阵容，开战后保留波首快照，重试恢复波首城防、金币、冷却、累计战果与塔。备战阶段最多保留 64 步撤销和重做记录。撤销后修改布阵会清空重做记录，跨进程和开战后清空两种记录。通关会清除本关的布阵，分别保留两关的最高分、星数和胜利次数。旧版存档的四个原始字段继续对应松风关，新增的 `Frostford` 记录寒川渡进度。`LastChapter` 指向上次实际进入的关卡。
 
-游戏存档槽为 `Songfeng_Campaign_02`，通过 UE SaveGame 写入当前用户的 Saved/SaveGames。正式 Windows 版通常在 `%LOCALAPPDATA%\Songfeng\Saved\SaveGames`。调整计价、兵种索引或波次等会影响旧进度解释的配置时，先处理兼容性，再变更 Pass.json 中的 version。存档数据不符时不恢复该局进度。测试使用独立 UserDir，跨进程存档测试另用 `Songfeng_TestProfile`。
+游戏存档槽为 `Songfeng_Campaign_02`，通过 UE SaveGame 写入当前用户的 Saved/SaveGames。正式 Windows 版通常在 `%LOCALAPPDATA%\Songfeng\Saved\SaveGames`。调整计价、兵种索引或波次等会影响旧进度解释的配置时，先处理兼容性，再变更对应关卡的 `version`，两关使用不同的值。存档数据不符时不恢复该局进度。测试使用独立 UserDir，跨进程存档测试另用 `Songfeng_TestProfile`。
 
 ## 验证改动
 
-[本版本的验证和阵容结果](Docs/验证与平衡.md) 附有 22 组对照数据。
+[本版本的验证和阵容结果](Docs/验证与平衡.md) 附有每关 22 组对照数据。
 
 ```powershell
 $engine = 'E:\UnrealEngine\UE_5.8\Engine'
@@ -176,9 +204,9 @@ $project = (Resolve-Path -LiteralPath '.\Songfeng.uproject').Path
 & "$engine\Binaries\Win64\UnrealEditor-Cmd.exe" $project -game -nullrhi -nosound -unattended -NoP4 -NoLiveCoding -SFTest=8 -stdout -FullStdOutLogOutput
 ```
 
-也可以直接运行 `Tools\RunDiagnostics.ps1 -Sweep`，自动检查编辑器里的角色与九个网格组件、阵容和时序，生成 `E:\UnrealCache\Songfeng\Diagnostics\Balance.csv`。省略 `-Sweep` 可跳过额外的生命值扫描。只测战斗时可传 `-SkipMap`。场景检查在独立进程里用英文运行，不会改动本机编辑器或游戏的界面语言。
+也可以直接运行 `Tools\RunDiagnostics.ps1 -Sweep`，自动检查编辑器里的角色与九个网格组件、阵容和时序，生成 `E:\UnrealCache\Songfeng\Diagnostics\Balance.csv` 和同目录的 `Frostford.csv`。省略 `-Sweep` 可跳过额外的生命值扫描。只测战斗时可传 `-SkipMap`。场景检查在独立进程里用英文运行，不会改动本机编辑器或游戏的界面语言。
 
-检查日志里是否出现 `PINE_TEST 8 PASS`。附加 `-SFSweep` 可在内存中扫描巨像基础生命，不写配置。打包验证命令为 `Tools\TestWindows.ps1`，默认逐个运行下表中的图形测试，输出记录在 `Saved\LocalQA`。若只查输入，可传 `-Cases 3,12,14`。存档测试 6 和 7 须按顺序使用同一个输出目录。
+检查日志里是否出现 `PINE_TEST 8 PASS`。附加 `-SFSweep` 可在内存中扫描巨像基础生命，不写配置。打包验证命令为 `Tools\TestWindows.ps1`，默认逐个运行下表中的图形测试，输出记录在 `Saved\LocalQA`。若只查输入，可传 `-Cases 3,12,14`。存档测试按 `-Cases 6,7,21,22` 顺序共用同一个输出目录。测试 21 也可以从旧版测试 6 写出的 `SavedPair` 副本开始。
 
 验证 Windows 显示缩放时需要真实游戏窗口。运行 `.\Tools\TestWindows.ps1 -Desktop -Width 2560 -Height 1440`，将宽高改为当前桌面的实际像素。默认在 `Saved\DisplayQA` 检查菜单和六个机位，期间会短暂显示游戏窗口，完成后自动退出。此时脚本只将宽高用于核对截图，启动参数中不指定窗口模式、分辨率或无人值守。首次启动测试可使用新的 `-Output` 目录。每次测试读取 PNG 文件头核对实际宽高。对照结果保存在 [Display.csv](Docs/Display.csv)。
 
@@ -201,12 +229,27 @@ $project = (Resolve-Path -LiteralPath '.\Songfeng.uproject').Path
 | 16 | [敌情与复盘](Source/Songfeng/Tests/FieldChecks.cpp)，悬停、固定、取消、失守回看、定位重试、手动只改一个目标后通关 |
 | 17 | 陨火预览和实际命中、击败、碎冰、伤害核对，霜塔助攻和通关回看 |
 | 18 | 空阵建议和建塔定位、撤销。战中卖掉主塔再换建，核对回看、重试、金币与两座塔的独立战绩 |
+| 19 | 鼠标和数字键选关、敌情、图鉴、轮盘和两关独立重置 |
+| 20 | 寒川渡从开局到五波无损胜利、回看和独立战绩 |
+| 21、22 | 跨进程读取山道进度并写入寒川渡布阵，回到第一关通关，进入第二关续玩并获胜 |
+| 23 | 两座桥都有漏敌时失守，回看与重试恢复波首快照 |
 
 复测画质开销时，可运行 `Tools\MeasureGraphics.ps1 -Width 2560 -Height 1440 -Quality 2`。脚本在独立开发版游戏进程中先测全景和近景，再跑五波战斗，默认将两份日志和 Graphics.csv 保存在 `E:\UnrealCache\Songfeng\VisualTests`。为了便于比较，测量期间请尽量避免同时运行其他游戏或录制程序。见[本机采样结果](Docs/Graphics.csv)。
 
 图形测试只给测试进程的控制器输入事件。用 `-SFQuality=0`、`1` 或 `2` 在自动测试实例中指定流畅、均衡或精细。测试 1 不附加 `-SFShots` 或 `-SFFilm` 时还会输出 `PINE_LIVE`，统计五波中未暂停的战斗帧。
 
 录像参数为 `-SFTest=0`、`-SFTest=1`、`-SFTest=9`、`-SFTest=13` 或 `-SFTest=14` 配合 `-SFFilm -benchmark -fps=30`，剪辑点按当前关卡和阵容的帧号设置，变更数值后需重新检查。录制保留游戏内的配乐、环境和战斗声。测试 13 连续输出 900 帧，保留光标和点击提示，文件在独立 UserDir 的 `Saved/Screenshots/Reel` 中。声音为双声道、32 kHz、16 位有符号小端 PCM，与每秒 30 帧的画面同步。
+
+### 生成寒川渡实机图册
+
+本机可直接打开 `E:\GameBuilds\Songfeng\Preview\v0.4.0\index.html`。从已打包的 Windows 版重新生成时，在工程根目录运行以下命令，输出目录选用空闲路径。
+
+```powershell
+.\Tools\TestWindows.ps1 -Width 2560 -Height 1440 -Cases 19,20,23 -Output '.\Saved\CampaignQA'
+.\Tools\MakeFieldGuide.ps1 -Campaign -Screens '.\Saved\CampaignQA' -Output '.\Saved\FrostfordGuide'
+```
+
+图册支持键盘左右翻页、数字键跳转、点击放大与 Esc 关闭大图。「开局」页可以显示或隐藏三座塔的标记，放大时显示原始画面。
 
 ### 生成 v0.3.6 实机手册
 

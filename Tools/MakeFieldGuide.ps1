@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$Screens,
-    [Parameter(Mandatory=$true)][string]$Output
+    [Parameter(Mandatory=$true)][string]$Output,
+    [switch]$Campaign
 )
 $ErrorActionPreference='Stop'
 $Output=[IO.Path]::GetFullPath($Output)
@@ -10,14 +11,17 @@ $Screens=(Resolve-Path -LiteralPath $Screens).Path
 if(Test-Path -LiteralPath $Output){throw 'Choose an unused output folder.'}
 $checks=Import-Csv -LiteralPath (Join-Path $Screens 'summary.csv')
 $items=[ordered]@{}
-$items['index.html']=(Get-Item -LiteralPath "$PSScriptRoot\FieldGuide.html").FullName
+$template=if($Campaign){'CampaignGuide.html'}else{'FieldGuide.html'}
+$cases=if($Campaign){19,20,23}else{16,17,18}
+$items['index.html']=(Get-Item -LiteralPath (Join-Path $PSScriptRoot $template)).FullName
 $page=Get-Content -LiteralPath $items['index.html'] -Encoding UTF8 -Raw
-foreach($case in 16,17,18){
+foreach($case in $cases){
     $passed=@($checks|Where-Object {$_.Case -eq "Case$case" -and $_.Passed -eq 'True' -and $_.Viewport -eq '2560x1440'})
     if(!$passed.Count){throw "Missing verified 1440p run for case $case."}
 }
-foreach($name in [regex]::Matches($page,'g(16|17|18)_[a-z]+\.png').Value|Sort-Object -Unique){
+foreach($name in [regex]::Matches($page,'g[0-9]+_[a-z]+\.png').Value|Sort-Object -Unique){
     $case=$name.Split('_')[0].Substring(1)
+    if([int]$case -notin $cases){throw "Unexpected case for $name"}
     $image=Get-Item -LiteralPath "$Screens\Case$case\Saved\Screenshots\Songfeng\$name"
     $stream=$image.OpenRead()
     try{
@@ -27,7 +31,8 @@ foreach($name in [regex]::Matches($page,'g(16|17|18)_[a-z]+\.png').Value|Sort-Ob
     }finally{$stream.Dispose()}
     $items[$name]=$image.FullName
 }
-if($items.Count -ne 15){throw 'Expected 14 field guide screenshots.'}
+$count=if($Campaign){8}else{14}
+if($items.Count -ne ($count+1)){throw "Expected $count unique screenshots."}
 [void][IO.Directory]::CreateDirectory($Output)
 foreach($key in $items.Keys){
     $dest=Join-Path $Output $key
