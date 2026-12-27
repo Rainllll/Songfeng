@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>寒川渡 · 松风关第二关实机图册</title>
+<title>寒川渡 · 烽起关山第二关实机图册</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--ink:#06191e;--paper:#f8eed6;--muted:#a6c2c5;--gold:#ffd380;--sky:#91e3f3;--line:#325054}
@@ -44,7 +44,7 @@ dialog button{position:fixed;right:14px;top:12px;background:#071e24e8}
 </style>
 <main>
 <header>
-<div><div class="kicker">松风关　 /　 第二关　 ·　 v0.4.0</div><h1>寒川渡</h1></div>
+<div><div class="kicker">烽起关山　 /　 第二关　 ·　 v0.5.0</div><h1>寒川渡</h1></div>
 <div class="top">实机画面　2560 × 1440　　点图放大　　← → 翻页</div>
 <output id="page"></output>
 </header>
@@ -69,14 +69,14 @@ dialog button{position:fixed;right:14px;top:12px;background:#071e24e8}
 <dialog id="large" aria-label="原始游戏截图"><img id="detail" alt=""><button id="close">关闭　Esc</button></dialog>
 <script>
 const pages=[
- ['选关','g19_winter.png','踏雪过双桥','主菜单按 2 选择寒川渡，回车开始布防。两关独立保存。要继续第一关，在主菜单按 1 再按回车。'],
+ ['选关','g19_winter.png','踏雪过双桥','在「选择关卡」点寒川渡，再点金色按钮。也可在主菜单按 2，再按回车。两关独立保存。'],
  ['开局','g19_board.png','290 金币，先守住汇流口','试试在 8 号位建火炮，7 号位建霜塔，6 号位补连弩。三塔合计 266 金币，还剩 24。图中标记可单独隐藏。'],
  ['射程','g19_crossfire.png','看清一座塔能照顾几段路','点选汇合处右下方的火炮。亮线沿三段道路延伸，进攻重叠时切到「密集」。选择「最前」时，塔会比较敌人离城门还剩多少路。'],
  ['敌情','g19_roster.png','两座桥，各来多少人','按 H 打开图鉴，选「双桥敌情」。金色是北桥，蓝色是南桥。第二波 12 名疾行中有 11 名走南桥，连弩可以提前改为「快兵」优先。'],
  ['合击','g20_rush.png','第四波，双桥合击','看顶栏的两路剩余人数。南桥路短，疾行容易先到。霜塔减速后，等人群靠拢再用火炮或陨火碎冰。'],
  ['巨像','g20_bossintel.png','第五波，先看巨像从哪边来','备战时按 Q 轮看兵种，点击可以固定。巨像是本波第 12 名，从北桥出发。生命降至 43% 时会加速，闯关会直接失守。'],
  ['重试','g23_lost.png','从战报找到防线缺口','这次刻意空阵测试失守。战报按来路统计漏敌。按 F 看阵地，按 R 回到开战前，仍可全额拆塔换位。'],
- ['战果','g20_won.png','五波无损，城防 12 / 12','这次实机测试击败了 114 名敌人。最后一波北桥、南桥各 16 名。回到主菜单可查看本关的最佳战绩和星级。']
+ ['战果','g20_won.png','五波无损，城防 12 / 12','这次实机测试击败了 114 名敌人。最后一波北桥、南桥各 16 名。打开选关页能查看两关的最高分、星级和通关次数。']
 ];
 const $=id=>document.getElementById(id);
 let current=0;
