@@ -45,7 +45,7 @@ Add-SongfengPayloadFile $redist 'Engine/Extras/Redist/en-us/vc_redist.x64.exe'
 Add-SongfengPayloadFile $doc '玩法说明.txt'
 [void][IO.Directory]::CreateDirectory($Output)
 $Output=(Resolve-Path -LiteralPath $Output).Path
-$final=Join-Path $Output "松风关-Win64-v$version.zip"
+$final=Join-Path $Output "烽起关山-Win64-v$version.zip"
 if(Test-Path -LiteralPath $final){throw "Archive exists, choose a different Output or update the project version. $final"}
 $tmp=Join-Path $Output ('Songfeng-'+[Guid]::NewGuid().ToString('N')+'.partial')
 Add-Type -AssemblyName System.IO.Compression.FileSystem

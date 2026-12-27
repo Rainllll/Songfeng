@@ -2,7 +2,7 @@
   "FileVersion": 3,
   "EngineAssociation": "5.8",
   "Category": "Games",
-  "Description": "松风关 · 山道守卫",
+  "Description": "烽起关山 · 山道守城塔防",
   "Plugins": [
     {
       "Name": "ProceduralMeshComponent",

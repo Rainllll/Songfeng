@@ -91,7 +91,7 @@ namespace Pine::UI
         if(Kind>1)D.Stroke(Q(0,-.48),Q(0,.58),R*.17,Hue);
         else D.Dot(Q(0,-.27),R*.105,Dark,4);
     }
-    enum class Glyph { Play, Pause, Next, Undo, Redo, Book, Sound, Mute, Settings, Menu, Close, Exit, Mark, Coins, Aim, Zoom };
+    enum class Glyph { Play, Pause, Next, Undo, Redo, Book, Sound, Mute, Settings, Menu, Close, Exit, Mark, Coins, Aim, Zoom, Map };
     inline void Icon(Pen& D,Glyph G,P O,double R,Col Tint)
     {
         auto Q=[&](double X,double Y){return O+P(X,Y)*R;};
@@ -127,6 +127,13 @@ namespace Pine::UI
                 const double Y=(I-1)*.62,X=I==1?.36:-.3;
                 LineTo(-.94,Y,.94,Y,.12);D.Dot(Q(X,Y),R*.245,Tint,9);
             }break;
+        case Glyph::Map:
+            for(int I=0;I<3;I++){
+                const double X=-.94+I*.63,Y=I==1?-.86:-.58,H=I==1?-.58:-.86;
+                LineTo(X,Y,X+.63,H,.14);LineTo(X,Y+1.42,X+.63,H+1.42,.14);
+                LineTo(X,Y-.05,X,Y+1.47,.14);
+            }
+            LineTo(.95,-.91,.95,.61,.14);break;
         case Glyph::Menu:for(int I=-1;I<=1;I++)LineTo(-.87,I*.61,.87,I*.61,.19);break;
         case Glyph::Close:LineTo(-.61,-.61,.61,.61,.2);LineTo(.61,-.61,-.61,.61,.2);break;
         case Glyph::Exit:

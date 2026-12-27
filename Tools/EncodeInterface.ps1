@@ -1,11 +1,12 @@
-# Convert a 30 s gameplay/interface capture or 12 s tower demonstration with a local FFmpeg build.
+# Convert a game, gameplay with intro, interface, or tower capture with a local FFmpeg build.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$Reel,
     [Parameter(Mandatory=$true)][string]$Encoder,
     [Parameter(Mandatory=$true)][string]$Output,
     [switch]$Towers,
-    [switch]$Battle
+    [switch]$Battle,
+    [switch]$Intro
 )
 $ErrorActionPreference='Stop'
 $dir=(Resolve-Path -LiteralPath $Reel).Path
@@ -27,7 +28,8 @@ function Get-ImageDimensions([string]$Path) {
   } finally {$stream.Dispose()}
 }
 
-$count=if ($Towers){360}else{900}
+if ($Intro -and !$Battle){ throw 'Use -Intro with -Battle for a gameplay capture containing -SFIntro' }
+$count=if ($Towers){360}elseif($Intro){1080}else{900}
 $duration=[int]($count/30)
 $fade=($duration-0.25).ToString('0.00',[Globalization.CultureInfo]::InvariantCulture)
 if ($Towers -and $Battle){ throw 'Choose one reel type' }
@@ -38,13 +40,19 @@ $bytes=(Get-Item -LiteralPath "$dir\sound.pcm").Length
 if ($bytes -eq $duration*32000*4) {$rate=32000;$channels=2;$version='0.3.5'}
 elseif ($bytes -eq $duration*24000*2) {$rate=24000;$channels=1;$version='0.3.4'}
 else {throw 'Unexpected audio length'}
+$title="松风关 · $caption · v$version"
+if ($Intro) {
+    $settings=Get-Content -LiteralPath "$PSScriptRoot\..\Config\DefaultGame.ini" -Raw -Encoding UTF8
+    if($settings -notmatch '(?m)^ProjectVersion=([0-9.]+)'){throw 'Missing project version'}
+    $title="烽起关山 · 第一关 松风关 · v$($Matches[1])"
+}
 for ($i=0;$i -lt $count;$i++){
  $frame=$frames[$i]
  if ($frame.Name -ne ('Frame{0:d5}.png' -f $i) -or (Get-ImageDimensions $frame.FullName) -ne '2560x1440'){throw "Invalid $i"}
 }
 if (Test-Path -LiteralPath $film){throw 'File already exists'}
 "Verified $($frames.Count) 1440p frames and $duration s of PCM"
-& $enc -hide_banner -nostdin -loglevel info -framerate 30 -start_number 0 -threads 3 -i "$dir\Frame%05d.png" -f s16le -ar $rate -ac $channels -i "$dir\sound.pcm" -map 0:v:0 -map 1:a:0 -vf 'scale=out_color_matrix=bt709:in_range=full:out_range=limited,format=yuv420p' -c:v libx264 -threads 5 -crf 15 -preset fast -profile:v high -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a aac -ar 48000 -b:a 192k -af "afade=t=out:st=${fade}:d=0.25" -metadata "title=松风关 · $caption · v$version" -movflags +faststart -n $film 2> $log
+& $enc -hide_banner -nostdin -loglevel info -framerate 30 -start_number 0 -threads 3 -i "$dir\Frame%05d.png" -f s16le -ar $rate -ac $channels -i "$dir\sound.pcm" -map 0:v:0 -map 1:a:0 -vf 'scale=out_color_matrix=bt709:in_range=full:out_range=limited,format=yuv420p' -c:v libx264 -threads 5 -crf 15 -preset fast -profile:v high -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -c:a aac -ar 48000 -b:a 192k -af "afade=t=out:st=${fade}:d=0.25" -metadata "title=$title" -movflags +faststart -n $film 2> $log
 if ($LASTEXITCODE -ne 0) {Get-Content -LiteralPath $log -Tail 9;throw "Encoding error"}
 & $enc -hide_banner -nostdin -nostats -xerror -threads 4 -i $film -map 0:v:0 -map 0:a:0 -vf 'blackdetect=d=0.1:pix_th=0.05' -af 'volumedetect' -f null - 2> $verifyLog
 if($LASTEXITCODE -ne 0){throw 'Decoding error'}

@@ -27,7 +27,8 @@ void FPassSession::Record()
     if(Test==13)Recording=FrameNumber>=21&&FrameNumber<921;
     if(Test==14)Recording=FrameNumber>=21&&FrameNumber<381;
     if(Test==9)Recording=FrameNumber>=21 && FrameNumber<471;
-    if(Test==1)for(auto Cut0:Edits)if(FrameNumber>=Cut0.Start&&FrameNumber<Cut0.Start+Cut0.Count)Recording=true;
+    if(Test==1&&Phase<0)Recording=FrameNumber>=21&&FrameNumber<201;
+    else if(Test==1)for(auto Cut0:Edits)if(FrameNumber>=Cut0.Start&&FrameNumber<Cut0.Start+Cut0.Count)Recording=true;
     if(!Recording)return;
     if(!FilmFrame){
         IFileManager::Get().MakeDirectory(*ReelFolder(),true);
@@ -71,7 +72,25 @@ void FPassSession::Trial(APassTable& Table,double Dt)
         ProbeStamp=Now;
     }
     if(TestTime>230){Finish(false);return;}
+    // Optional six-second opening for a continuous, in-game stereo mix.
+    // The combat cut list starts at frame 1 just as it does without the intro.
+    if(Test==1&&Film&&Phase<0){
+        Record();
+        if(FrameNumber==94)Ctrl.Button=Action::Campaign;
+        if(FrameNumber==201){
+            if(Page!=EViewPage::Chapters||FilmFrame!=180){Finish(false);return;}
+            FrameNumber=1;TestTime=Dt;Phase=0;
+            Ctrl.Button=112;
+        }
+        return;
+    }
     if(Test==8){Finish(Tests::Benchmark(Atlas[0]));return;}
+    if(Test==26){
+        if(FrameNumber==1&&Policy==2)Game.Init(false);
+        if(FrameNumber==45)Capture(TEXT("landscape"));
+        if(FrameNumber==54)Finish(Page==EViewPage::Title&&Captured.Contains(TEXT("landscape")));
+        return;
+    }
     if(Test==9){CheckFall();return;}
     if(Test==10||Test==11){PictureTest(Table);return;}
     if(Test==3){CheckInput(Table);return;}
@@ -123,7 +142,8 @@ void FPassSession::Trial(APassTable& Table,double Dt)
         if(Test==2&&Game.End==Defeat){
             Verification=Game.Opening.Encode(Game);Ctrl.Press(EKeys::Enter);Phase=9;return;
         }
-        Finish(Game.End==Victory&&Game.Round==WaveCount&&Game.Kills>0&&Table.Records->WinsFor(Game.Chapter)>0&&!HasSave&&Test==1&&(!Film||FilmFrame==900));
+        const int ExpectedFrames=FParse::Param(FCommandLine::Get(),TEXT("SFIntro"))?1080:900;
+        Finish(Game.End==Victory&&Game.Round==WaveCount&&Game.Kills>0&&Table.Records->WinsFor(Game.Chapter)>0&&!HasSave&&Test==1&&(!Film||FilmFrame==ExpectedFrames));
         return;
     }
     if(Test==2&&Phase==9){

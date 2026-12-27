@@ -236,15 +236,34 @@ void FPassSession::Command(APassTable& Table)
         if(Help||Esc||Ctrl.Right||Ctrl.Accept()||Id==110){Change(ReturnTo);Table.PlayCue(Touch);}
         return;
     case EViewPage::Title:{
-        const int Pick=Id>=Action::Chapter&&Id<Action::Chapter+ChapterCount?Id-Action::Chapter:Ctrl.Number()-1;
-        if(Pick>=0&&Pick<ChapterCount){
-            if(Pick!=Game.Chapter){SelectChapter(Table,Pick);Home(Table);Table.PlayCue(Touch);}
-            NavId=-1;
-            return;
-        }
+        const int Pick=Ctrl.Number()-1;
         if(Esc||Id==115||Ctrl.Tap(EKeys::Q)){Ask(EPrompt::Exit);return;}
+        if((Pick>=0&&Pick<ChapterCount)||Id==Action::Campaign||(DefaultAction&&!HasSave)){
+            ShowChapters(Table,Pick>=0&&Pick<ChapterCount?Pick:Game.Chapter);
+            Table.PlayCue(Touch);return;
+        }
         if(Id==112||DefaultAction){Start(Table,HasSave);return;}
-        if(Id==113||Ctrl.Tap(EKeys::R)){if(HasSave)Ask(EPrompt::NewGame);else Start(Table,false);}
+        if(Ctrl.Tap(EKeys::R)&&HasSave)Ask(EPrompt::NewGame);
+        return;
+    }
+    case EViewPage::Chapters:{
+        if(Esc||Ctrl.Right||Id==110){
+            PreviewChapter(Table,HomeChapter);
+            Change(EViewPage::Title);Table.PlayCue(Touch);return;
+        }
+        const int Step=int(Ctrl.Tap(EKeys::Right))-int(Ctrl.Tap(EKeys::Left));
+        const bool Card=Id>=Action::Chapter&&Id<Action::Chapter+ChapterCount;
+        int Pick=Card?Id-Action::Chapter:Ctrl.Number()-1;
+        if(Step&&!Ctrl.Left&&!Ctrl.Held)
+            Pick=(Game.Chapter+Step+ChapterCount)%ChapterCount;
+        if(Pick>=0&&Pick<ChapterCount){
+            // A mouse click selects, never starts. Keyboard focus is cleared
+            // so the next Enter runs the selected map's primary action.
+            NavId=-1;
+            PreviewChapter(Table,Pick);Table.PlayCue(Touch);return;
+        }
+        if(DefaultAction||Id==112){Start(Table,HasSave);return;}
+        if((Id==113||Ctrl.Tap(EKeys::R))&&HasSave){Ask(EPrompt::NewGame);return;}
         return;
     }
     case EViewPage::Board:
@@ -269,6 +288,11 @@ void FPassSession::Command(APassTable& Table)
     case EViewPage::Break:
         if(Esc||PKey||Ctrl.Right||Id==110||DefaultAction){Change(EViewPage::Board);Table.PlayCue(Touch);return;}
         if(Id==114||Ctrl.Tap(EKeys::R)){if(Game.Fighting)Ask(EPrompt::Retry);else Ask(EPrompt::NewGame);return;}
+        if(Id==Action::Campaign){
+            if(Game.Fighting)Ask(EPrompt::Chapters);
+            else{ShowChapters(Table,Game.Chapter);Table.PlayCue(Touch);}
+            return;
+        }
         if(Id==111){if(Game.Fighting)Ask(EPrompt::Retreat);else Home(Table);return;}
         if(Id==115||Ctrl.Tap(EKeys::Q)){Ask(EPrompt::Exit);return;}
         return;
@@ -278,11 +302,13 @@ void FPassSession::Command(APassTable& Table)
             if(Prompt==EPrompt::Exit){Commit(Table);Table.ExitLab();}
             else if(Prompt==EPrompt::NewGame)Start(Table,false);
             else if(Prompt==EPrompt::Retry)Retry(Table);
+            else if(Prompt==EPrompt::Chapters){ShowChapters(Table,Game.Chapter);Table.PlayCue(Touch);}
             else Home(Table);
         }
         return;
     case EViewPage::Report:
         if(PageAge<.28)return;
+        if(Id==Action::Campaign){ShowChapters(Table,Game.Chapter);Table.PlayCue(Touch);return;}
         if(Esc||Id==111){Home(Table);return;}
         if(Id==Action::Review||Ctrl.Tap(EKeys::F)){
             ReviewSite=Game.End==Defeat&&Lesson.Useful()?Lesson.Site:Standout(Game);

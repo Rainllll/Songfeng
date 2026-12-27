@@ -11,6 +11,7 @@ void FPassSession::MenuNavigation(APassTable& Table)
     const bool Tab=Ctrl.Tap(EKeys::Tab);
     const int Horizontal=int(Ctrl.Tap(EKeys::Right))-int(Ctrl.Tap(EKeys::Left));
     const int Vertical=int(Ctrl.Tap(EKeys::Down))-int(Ctrl.Tap(EKeys::Up));
+    if(Page==EViewPage::Chapters&&Horizontal)return;
     if(!Tab&&!Horizontal&&!Vertical){
         if(NavId>0&&Ctrl.Accept())Ctrl.Button=NavId;
         return;
@@ -32,7 +33,8 @@ void FPassSession::MenuNavigation(APassTable& Table)
         // control. This keeps two-column menus usable at any aspect ratio.
         if(Index==INDEX_NONE){
             Index=0;
-            int Default=Page==EViewPage::Title||Page==EViewPage::Report?112:
+            int Default=Page==EViewPage::Title&&!HasSave?Action::Campaign:
+                Page==EViewPage::Title||Page==EViewPage::Report||Page==EViewPage::Chapters?112:
                 Page==EViewPage::Review?Action::ReviewBack:
                 Page==EViewPage::Settings?Action::Quality+Table.Records->Picture:110;
             for(int K=0;K<Count;K++)if(Zones[Active[K]].Id==Default)Index=K;

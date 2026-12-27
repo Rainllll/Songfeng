@@ -6,6 +6,7 @@
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
 #include "Engine/Canvas.h"
+#include "Engine/Texture2D.h"
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 #include "UObject/ObjectSaveContext.h"
@@ -206,7 +207,7 @@ void FPassSession::Setup(APassTable& Table)
     Shots=FParse::Param(Args,TEXT("SFShots"));
     Film=FParse::Param(Args,TEXT("SFFilm"))&&(Test==1||Test==0||Test==9||Test==13||Test==14);
     FParse::Value(Args,TEXT("SFStyle="),Policy);
-    RecordTest=(Test==6||Test==7||Test==21||Test==22)&&FParse::Param(Args,TEXT("SFSaveTest"));
+    RecordTest=(Test==6||Test==7||Test==21||Test==22||Test==25)&&FParse::Param(Args,TEXT("SFSaveTest"));
     Table.Records=NewObject<UPassProfile>(&Table);
     Table.PC=UGameplayStatics::GetPlayerController(&Table,0);
     if(Table.PC){
@@ -225,9 +226,15 @@ void FPassSession::Setup(APassTable& Table)
     for(int I=0;I<3;++I)Table.Records->Level(I)=FMath::Clamp(Table.Records->Level(I),0,100);
     if(Test>=0)FParse::Value(Args,TEXT("SFQuality="),Table.Records->Picture);
     ApplyPicture(Table);
-    if(Test==1||Test==2||Test==4||Test==6||Test==9||Test==14||FieldTest()||Test==20||Test==23||(Test<0&&FParse::Param(Args,TEXT("SFFastStart")))){
+    if(Test==1&&Film&&FParse::Param(Args,TEXT("SFIntro"))){
+        Phase=-1;
+        Home(Table);
+    }else if(Test==1||Test==2||Test==4||Test==6||Test==9||Test==14||FieldTest()||Test==20||Test==23||(Test<0&&FParse::Param(Args,TEXT("SFFastStart")))){
         Start(Table,Test<0&&HasSave);
-    }else Home(Table);
+    }else{
+        Home(Table);
+        if((Test<0||Test==25)&&FParse::Param(Args,TEXT("SFSelect")))ShowChapters(Table,Game.Chapter);
+    }
     OpenAudio(Table);
     UE_LOG(LogTemp,Display,TEXT("PINE_READY test=%d save=%d style=%d maps=%d chapter=%d waves=%d"),Test,int(HasSave),Policy,ChapterCount,Game.Chapter+1,Game.Waves.Num());
 }
@@ -252,6 +259,36 @@ void FPassSession::SelectChapter(APassTable& Table,int Index)
     HasSave=Saved.Decode(Encoded,Game);
     if(!HasSave&&!Encoded.IsEmpty())SaveAlert=Time+5;
     ArtRefresh=true;
+}
+void FPassSession::ShowChapters(APassTable& Table,int Index)
+{
+    if(Page!=EViewPage::Title)Home(Table);
+    HomeChapter=Game.Chapter;
+    if(Table.Landscapes.IsEmpty()){
+        static const TCHAR* const Names[]={TEXT("/Game/Art/T_PinePass.T_PinePass"),TEXT("/Game/Art/T_Frostford.T_Frostford")};
+        static_assert(UE_ARRAY_COUNT(Names)==ChapterCount);
+        for(const TCHAR* Name:Names)Table.Landscapes.Add(LoadObject<UTexture2D>(nullptr,Name));
+#if WITH_EDITOR
+        // A fresh DDC may still be compiling the preview at this point. Wait
+        // only on the two menu textures, never on the global shader queue.
+        for(const auto& Texture:Table.Landscapes)if(Texture)Texture->BlockOnAnyAsyncBuild();
+#endif
+    }
+    for(int I=0;I<ChapterCount;++I){
+        Plan State;
+        Status[I]={};
+        if(State.Decode(Table.Records->PlanFor(I),Atlas[I]))
+            Status[I]={State.Round,State.Coins,State.Lives};
+    }
+    PreviewChapter(Table,Index);
+    Change(EViewPage::Chapters);
+}
+void FPassSession::PreviewChapter(APassTable& Table,int Index)
+{
+    if(Index==Game.Chapter)return;
+    SelectChapter(Table,Index);
+    Game.Init(true);
+    Frozen=false;
 }
 void FPassSession::ApplyPicture(APassTable& Table)
 {
@@ -281,7 +318,8 @@ void FPassSession::ApplyPicture(APassTable& Table)
 }
 void FPassSession::Render(APassTable& Table)
 {
-    if(!Prepared)return;
+    // The atlas is opaque. Defer rebuilding scenery until it is needed.
+    if(!Prepared||Page==EViewPage::Chapters||(Page==EViewPage::Confirm&&BeforeQuestion==EViewPage::Chapters))return;
     auto& Board=ReviewField?*ReviewField:Game;
     bool Show=Board.Preview;
     Camera Cam;Cam.Width=3490/Zoom;Cam.Pitch=52.-(Zoom-1.)*6.;Cam.Yaw=-84.5;
@@ -309,6 +347,12 @@ void FPassSession::Render(APassTable& Table)
             Cam.Center=V(103+94*sin(Time*.149),-91,73);
             Cam.Width=3240;Cam.Pitch+=6;Cam.Yaw-=7;Cam.Bloom=.3;
         }
+    }
+    // Native 2:1 chapter artwork. The menu uses fixed stills so that browsing
+    // does not need a second live world or an extra scene capture every frame.
+    if(Test==26){
+        Cam.Width=3210;Cam.Pitch=51;Cam.Yaw=-87.;
+        Cam.Center=V(-34,-110,14);Cam.Fov=23;
     }
     if(Test==9)FallCamera(Cam);
     const double W=Cam.Width*FMath::Max(1.,Aspect*9./16.);

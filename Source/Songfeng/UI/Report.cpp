@@ -140,7 +140,7 @@ void FPassSession::Report(Pen& D,const UPassProfile& Profile)
     else DrawLesson(D,Game,Lesson,Analysis.IsValid(),X+24,Y);
     Rule(D,X-484,Y+634,968);
     if(Won&&Game.Chapter+1<ChapterCount){
-        IconButton(D,{X-484,Y+657,188,60},111,Glyph::Exit,TEXT("主菜单"));
+        IconButton(D,{X-484,Y+657,188,60},Action::Campaign,Glyph::Map,TEXT("选择关卡"));
         IconButton(D,{X-284,Y+657,202,60},113,Glyph::Redo,TEXT("再守一次"));
         IconButton(D,{X-70,Y+657,213,60},Action::Review,Glyph::Zoom,TEXT("查看阵地"));
         const bool SavedNext=!Profile.Frostford.Checkpoint.IsEmpty();
@@ -149,7 +149,7 @@ void FPassSession::Report(Pen& D,const UPassProfile& Profile)
         Key(D,{X+438,Y+687},TEXT("回车"),56,Gold);
         return;
     }
-    IconButton(D,{X-484,Y+657,238,60},111,Glyph::Exit,TEXT("返回主菜单"),false,20);
+    IconButton(D,{X-484,Y+657,238,60},Action::Campaign,Glyph::Map,TEXT("选择关卡"),false,20);
     const double Lift=D.Control({X-231,Y+657,297,60},Action::Review,false,true,Mint);
     Icon(D,Glyph::Zoom,{X-186,Y+687+Lift},14,Mint);
     D.Text(TEXT("查看阵地"),X-94,Y+687+Lift,21,D.Over(Action::Review)?Gold:Ivory);

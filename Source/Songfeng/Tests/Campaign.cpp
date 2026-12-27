@@ -1,6 +1,7 @@
 #include "Core/Session.h"
 #include "Tests/Strategies.h"
 #include "InputKeyEventArgs.h"
+#include "Engine/Texture2D.h"
 using namespace Pine;
 
 void FPassSession::CheckCampaign(APassTable& Table)
@@ -33,8 +34,13 @@ void FPassSession::CheckCampaign(APassTable& Table)
     if(Test==19){
         // Physical button hit tests, keyboard selection, bridge information and independent restarts.
         switch(Phase){
-        case 0: OK=Page==EViewPage::Title&&!B.Twin();Capture(TEXT("select"));Click(Action::Chapter+1);break;
-        case 1: OK=B.Twin()&&B.Preview&&!HasSave;Away();break;
+        case 0:
+            if(Page==EViewPage::Title){
+                if(TestTime>3.){Finish(false);return;}
+                Click(Action::Campaign);NextAction=TestTime+.5;return;
+            }
+            OK=Page==EViewPage::Chapters&&!B.Twin();Capture(TEXT("select"));Click(Action::Chapter+1);break;
+        case 1: OK=Page==EViewPage::Chapters&&B.Twin()&&B.Preview&&!HasSave;Away();break;
         case 2: Capture(TEXT("winter"));Key(EKeys::One);break;
         case 3: OK=!B.Twin()&&B.Preview;Key(EKeys::One,false);Key(EKeys::Two);break;
         case 4: OK=B.Twin()&&B.Preview;Key(EKeys::Two,false);Click(112);break;
@@ -51,20 +57,20 @@ void FPassSession::CheckCampaign(APassTable& Table)
         case 15: OK=B.Selected==7;Away();break;
         case 16: Capture(TEXT("crossfire"));Key(EKeys::Escape);break;
         case 17: Key(EKeys::Escape,false);Click(102);break;
-        case 18: OK=Page==EViewPage::Break;Click(111);break;
-        case 19: OK=Page==EViewPage::Title&&HasSave;Click(Action::Chapter);break;
+        case 18: OK=Page==EViewPage::Break;Click(Action::Campaign);break;
+        case 19: OK=Page==EViewPage::Chapters&&HasSave;Click(Action::Chapter);break;
         case 20: OK=!B.Twin()&&!HasSave;Click(112);break;
         case 21: OK=!B.Twin()&&B.Coins==Atlas[0].Budget;Click(Action::Site+2);break;
         case 22: OK=B.SiteMenu==2;Click(Action::Purchase);break;
         case 23: OK=B.Towers[2].Kind==0;Click(102);break;
-        case 24: OK=Page==EViewPage::Break;Click(111);break;
+        case 24: OK=Page==EViewPage::Break;Click(Action::Campaign);break;
         case 25: OK=HasSave&&Saved.Towers[2].Kind==0;Click(Action::Chapter+1);break;
         case 26: OK=B.Twin()&&HasSave&&Saved.Encode(B)==Verification;Away();break;
         case 27: Capture(TEXT("resume"));Click(113);break;
         case 28: OK=Page==EViewPage::Confirm;Click(116);break;
         case 29: OK=B.Twin()&&B.Coins==B.Budget&&B.Towers[7].Kind<0;Click(102);break;
-        case 30: Click(111);break;
-        case 31: Click(Action::Chapter);break;
+        case 30: Click(Action::Campaign);break;
+        case 31: OK=Page==EViewPage::Chapters;Click(Action::Chapter);break;
         case 32: OK=HasSave&&!B.Twin()&&Saved.Towers[2].Kind==0;Click(112);break;
         case 33: OK=B.Towers[2].Kind==0&&B.Coins==B.Budget-B.Types[0].Cost;Done=true;break;
         default:OK=false;
@@ -104,12 +110,16 @@ void FPassSession::CheckCampaign(APassTable& Table)
             if(OK&&Snapshot(TEXT("field")))return;
             Ctrl.Press(EKeys::Escape);
         }else if(Phase==3){
-            OK=Page==EViewPage::Report;Ctrl.Press(EKeys::Escape);
+            OK=Page==EViewPage::Report;Ctrl.Button=Action::Campaign;
         }else if(Phase==4){
+            OK=Page==EViewPage::Chapters&&B.Twin()&&!HasSave&&Status[1].Round<0;
+            if(OK&&Snapshot(TEXT("record")))return;
+            Ctrl.Press(EKeys::Escape);
+        }else if(Phase==5){
             OK=Page==EViewPage::Title&&B.Twin()&&!HasSave;if(OK&&Snapshot(TEXT("best")))return;
             Ctrl.Press(EKeys::One);
-        }else if(Phase==5){
-            OK=Page==EViewPage::Title&&!B.Twin()&&User.Best==0&&User.Stars==0&&User.Wins==0&&User.Frostford.Wins==1;Done=true;
+        }else if(Phase==6){
+            OK=Page==EViewPage::Chapters&&!B.Twin()&&User.Best==0&&User.Stars==0&&User.Wins==0&&User.Frostford.Wins==1;Done=true;
         }
     }else if(Test==21){
         // Start with a real case-6 checkpoint. It can originate from a pre-campaign build.
@@ -134,7 +144,11 @@ void FPassSession::CheckCampaign(APassTable& Table)
             OK=RecordTest&&B.Twin()&&HasOldPlan()&&HasSave&&Saved.Round==4;
             Verification=User.Frostford.Checkpoint;if(OK&&Snapshot(TEXT("restored")))return;
             Ctrl.Press(EKeys::One);break;
-        case 1: OK=HasSave&&!B.Twin()&&Saved.Round==1;Ctrl.Press(EKeys::Enter);break;
+        case 1:
+            OK=Page==EViewPage::Chapters&&HasSave&&!B.Twin()&&Saved.Round==1&&
+               Status[0].Round==1&&Status[1].Round==4&&User.LastChapter==1;
+            if(OK&&Snapshot(TEXT("dual")))return;
+            Ctrl.Press(EKeys::Enter);break;
         case 2: OK=Page==EViewPage::Board&&B.Towers[2].Kind==1&&Tests::FinalPosition(B,1);B.Fast=true;break;
         case 3: OK=B.Round==4;Ctrl.Press(EKeys::SpaceBar);break;
         case 4:
@@ -173,6 +187,82 @@ void FPassSession::CheckCampaign(APassTable& Table)
             OK=B.End==Playing&&Page==EViewPage::Board&&!B.Fighting&&B.Twin()&&B.Encode(B)==Verification&&
                 !B.Notes.Breaches[0]&&!B.Notes.Breaches[1]&&!User.Wins&&!User.Frostford.Wins;
             if(OK&&Snapshot(TEXT("retry")))return;
+            Done=true;break;
+        default:OK=false;
+        }
+    }else if(Test==24){
+        // Drive actual input events through the whole menu, including cancel,
+        // mid-wave retreat, keeping the other slot intact, and resuming.
+        auto Ready=[&](){
+            if(Table.Landscapes.Num()!=ChapterCount)return false;
+            for(const auto& Scene:Table.Landscapes){
+                if(!Scene||!Scene->GetResource()||Scene->GetSizeX()!=2048||Scene->GetSizeY()!=1024)return false;
+#if WITH_EDITOR
+                if(Scene->IsDefaultTexture())return false;
+#endif
+            }
+            return true;
+        };
+        switch(Phase){
+        case 0: OK=Page==EViewPage::Title&&!HasSave;Away();Key(EKeys::Enter);break;
+        case 1:
+            OK=Page==EViewPage::Chapters&&Ready()&&!B.Twin()&&!HasSave&&Status[0].Round<0&&Status[1].Round<0;
+            Key(EKeys::Enter,false);break;
+        case 2: Capture(TEXT("chapters"));Key(EKeys::Right);break;
+        case 3:
+            OK=Page==EViewPage::Chapters&&B.Twin()&&!HasSave&&User.LastChapter==0;
+            Key(EKeys::Right,false);Key(EKeys::H);break;
+        case 4: OK=Page==EViewPage::Guide&&B.Twin();Key(EKeys::H,false);Click(110);break;
+        case 5: OK=Page==EViewPage::Chapters&&B.Twin();Away();Key(EKeys::Left);break;
+        case 6: OK=!B.Twin()&&Page==EViewPage::Chapters;Key(EKeys::Left,false);Click(Action::Chapter+1);break;
+        case 7: OK=B.Twin()&&Page==EViewPage::Chapters;Away();break;
+        case 8: Capture(TEXT("bridges"));Key(EKeys::RightMouseButton);break;
+        case 9:
+            OK=Page==EViewPage::Title&&!B.Twin()&&User.LastChapter==0&&User.Checkpoint.IsEmpty()&&User.Frostford.Checkpoint.IsEmpty();
+            Key(EKeys::RightMouseButton,false);Click(Action::Campaign);break;
+        case 10: OK=Page==EViewPage::Chapters&&!B.Twin();Key(EKeys::Two);break;
+        case 11: OK=B.Twin();Key(EKeys::Two,false);Key(EKeys::Enter);break;
+        case 12: OK=Page==EViewPage::Board&&B.Twin()&&User.LastChapter==1;Key(EKeys::Enter,false);Click(Action::Site+7);break;
+        case 13: OK=B.SiteMenu==7;Click(Action::Purchase);break;
+        case 14: OK=B.Towers[7].Kind==0;Verification=B.Encode(B);Click(25);break;
+        case 15: OK=B.Fighting;Click(102);break;
+        case 16: OK=Page==EViewPage::Break;Capture(TEXT("pause"));Click(Action::Campaign);break;
+        case 17:
+            OK=Page==EViewPage::Confirm&&Prompt==EPrompt::Chapters;
+            Capture(TEXT("leave"));Key(EKeys::Escape);break;
+        case 18: OK=Page==EViewPage::Break&&B.Fighting;Key(EKeys::Escape,false);Click(Action::Campaign);break;
+        case 19: OK=Page==EViewPage::Confirm;Click(116);break;
+        case 20:
+            OK=Page==EViewPage::Chapters&&B.Twin()&&HasSave&&User.Frostford.Checkpoint==Verification&&
+                Status[0].Round<0&&Status[1].Coins==Saved.Coins;
+            Away();break;
+        case 21: Capture(TEXT("checkpoint"));Key(EKeys::R);break;
+        case 22: OK=Page==EViewPage::Confirm&&Prompt==EPrompt::NewGame;Key(EKeys::R,false);Capture(TEXT("restart"));Click(110);break;
+        case 23: OK=Page==EViewPage::Chapters&&User.Frostford.Checkpoint==Verification;Click(Action::Chapter);break;
+        case 24: OK=!B.Twin()&&!HasSave;Click(110);break;
+        case 25: OK=Page==EViewPage::Title&&B.Twin()&&HasSave&&Saved.Encode(B)==Verification;Away();break;
+        case 26: Capture(TEXT("continue"));Key(EKeys::Enter);break;
+        case 27: OK=Page==EViewPage::Board&&!B.Fighting&&B.Twin()&&B.Encode(B)==Verification&&User.Checkpoint.IsEmpty();
+            Key(EKeys::Enter,false);Done=true;break;
+        default:OK=false;
+        }
+    }else if(Test==25){
+        // A completed two-map profile can come from v0.4.0 or test 22.
+        auto Intact=[&](){
+            return RecordTest&&User.Wins==1&&User.Frostford.Wins==1&&User.Stars==3&&User.Frostford.Stars==3&&
+                User.Best>0&&User.Frostford.Best>0&&User.Checkpoint.IsEmpty()&&User.Frostford.Checkpoint.IsEmpty()&&
+                User.LastChapter==1;
+        };
+        switch(Phase){
+        case 0:
+            OK=Page==EViewPage::Chapters&&Intact()&&B.Twin()&&!HasSave;
+            if(OK&&Snapshot(TEXT("complete")))return;
+            Ctrl.Press(EKeys::Left);break;
+        case 1: OK=Intact()&&!B.Twin()&&!HasSave;Ctrl.Press(EKeys::Escape);break;
+        case 2: OK=Intact()&&Page==EViewPage::Title&&B.Twin();Ctrl.Press(EKeys::One);break;
+        case 3:
+            OK=Intact()&&Page==EViewPage::Chapters&&!B.Twin()&&Status[0].Round<0&&Status[1].Round<0;
+            if(OK&&Snapshot(TEXT("stars")))return;
             Done=true;break;
         default:OK=false;
         }

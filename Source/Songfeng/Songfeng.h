@@ -9,6 +9,7 @@
 struct FPassSession;
 class UCameraComponent;
 class UAudioComponent;
+class UTexture2D;
 class UMaterialInterface;
 class UProceduralMeshComponent;
 class UDirectionalLightComponent;
@@ -104,6 +105,7 @@ public:
     UPROPERTY() TObjectPtr<APlayerController> PC;
     UPROPERTY() TObjectPtr<UPassProfile> Records;
     UPROPERTY(Transient) TObjectPtr<UAudioComponent> SoundPlayer;
+    UPROPERTY(Transient) TArray<TObjectPtr<UTexture2D>> Landscapes;
     TSharedPtr<FPassSession> Room;
 };
 

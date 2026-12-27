@@ -132,15 +132,15 @@ void FPassSession::DrawFieldReview(Pen& D)const
         Mode(D.CX-195,Action::FinalView,TEXT("失守时"),!ReviewingStart);
         Mode(D.CX+4,Action::RetryView,TEXT("重试时"),ReviewingStart);
     }
-    const double Status=D.CX+220;
-    Card(D,{Status,16,288,70});
-    Shield(D,{Status+33,51},19,B.Lives?Mint:Coral);
-    D.Left(TEXT("城防"),Status+62,36,16,Sub,false);
-    D.Left(N(B.Lives)+TEXT(" / ")+N(B.MaxLives),Status+62,62,21,B.Lives?Ivory:Coral);
-    D.Box(Status+151,33,1,36,Line);
-    Coin(D,{Status+184,51},17);
-    D.Left(TEXT("金币"),Status+211,36,16,Sub,false);
-    D.Left(N(B.Coins),Status+211,62,22,Gold);
+    const double StatusX=D.CX+220;
+    Card(D,{StatusX,16,288,70});
+    Shield(D,{StatusX+33,51},19,B.Lives?Mint:Coral);
+    D.Left(TEXT("城防"),StatusX+62,36,16,Sub,false);
+    D.Left(N(B.Lives)+TEXT(" / ")+N(B.MaxLives),StatusX+62,62,21,B.Lives?Ivory:Coral);
+    D.Box(StatusX+151,33,1,36,Line);
+    Coin(D,{StatusX+184,51},17);
+    D.Left(TEXT("金币"),StatusX+211,36,16,Sub,false);
+    D.Left(N(B.Coins),StatusX+211,62,22,Gold);
     const Box2 Back{D.CX+524,17,256,63};
     const double Offset=D.Control(Back,Action::ReviewBack);
     Key(D,{Back.X+47,Back.Y+32+Offset},TEXT("Esc"),52,Gold);

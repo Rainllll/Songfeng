@@ -15,6 +15,7 @@ void FPassSession::Paint(APassTable& Table,UCanvas* Canvas)
         D.Banner(TEXT("布防数据不可用，请检查 Content/Design 后重启"),Coral,D.CY,650);
         return;
     }
+    if(Test==26)return;
     if(Test==9){FallCaption(D);return;}
     auto& User=*Table.Records;
     ViewportMode=Table.GetWorld()&&Table.GetWorld()->GetGameViewport()&&Table.GetWorld()->GetGameViewport()->IsFullScreenViewport()?1:0;
@@ -28,10 +29,16 @@ void FPassSession::Paint(APassTable& Table,UCanvas* Canvas)
         }
         break;
     case EViewPage::Title: Title(D,User);break;
+    case EViewPage::Chapters: DrawChapters(D,Table);break;
     case EViewPage::Guide: Manual(D);break;
     case EViewPage::Settings: Preferences(D,User);break;
     case EViewPage::Break: Pause(D,User);break;
-    case EViewPage::Confirm: Confirm(D);break;
+    case EViewPage::Confirm:
+        if(BeforeQuestion==EViewPage::Chapters){
+            DrawChapters(D,Table);
+            Zones.Reset();
+        }
+        Confirm(D);break;
     case EViewPage::Report: Report(D,User);break;
     case EViewPage::Review: DrawFieldReview(D);break;
     default:break;
@@ -72,51 +79,47 @@ void FPassSession::Title(Pen& D,const UPassProfile& Profile)
 {
     const double X=D.CX-470,Y=D.CY-450;
     Skyline(D,X,Y,1.,Time);
-    Summit(D,{X,Y+134},1.13,Time);
-    double Lift=8*exp(-PageAge*7.);
-    P O(X-218.,Y+197+Lift);
-    Wordmark(D,O+P(3.4,5.3),1.34,C(0x021418));
-    Wordmark(D,O+P(.5,1.9),1.34,Brass);
-    Wordmark(D,O,1.34,C(0xFFF0CA));
-    Seal(D,{X+229,Y+251+Lift});
-    for(int I=0;I<ChapterCount;++I){
-        const bool Chosen=I==Game.Chapter;
-        const Col Hue=I==0?Gold:Blue;
-        const Box2 Area{X-208+215.*I,Y+348,201,74};
-        const double CY=Area.Center().Y+D.Control(Area,Action::Chapter+I,false,true,Hue,Chosen);
-        Key(D,{Area.X+29,CY},N(I+1),28,Chosen?Hue:Sub);
-        D.Left(Chapters[I],Area.X+56,CY-12,22,Chosen?Hue:Ivory);
-        D.Left(I==0?TEXT("秋林山道"):TEXT("雪谷双桥"),Area.X+56,CY+14,16,Chosen?Ivory:Sub,false);
-        if(Chosen){
-            D.Box(Area.X+12,CY+33,177,2,Hue);
-            Knot(D,{Area.X+174,CY},7,Hue);
-        }
+    Summit(D,{X-4,Y+129},1.16,Time);
+    const double Lift=8*exp(-PageAge*7.);
+    P O(X-261.,Y+206+Lift);
+    Wordmark(D,O+P(3.4,5.3),1.16,C(0x021418));
+    Wordmark(D,O+P(.5,1.9),1.16,Brass);
+    Wordmark(D,O,1.16,C(0xFFF0CA));
+    Seal(D,{X+253,Y+264+Lift});
+    D.Text(TEXT("B E A C O N S    O F    T H E    P A S S"),X,Y+353,16,Gold,false);
+    for(double Sign:{-1.,1.}){
+        const double U=X+Sign*173.;
+        Knot(D,{U,Y+353},5,Gold);
+        D.Stroke({U+Sign*10,Y+353},{U+Sign*45,Y+353},1.25,Brass);
     }
-    if(HasSave){
-        Shield(D,{X-148,Y+457},15,C(0xF6AB79));
-        D.Left(TEXT("城防 ")+N(Saved.Lives)+TEXT(" / ")+N(Game.MaxLives),X-124,Y+457,20,Ivory);
-        D.Box(X,Y+444,1,27,Line);
-        Coin(D,{X+43,Y+457},13);
-        D.Left(TEXT("金币 ")+N(Saved.Coins),X+66,Y+457,20,Gold);
-    }else if(Profile.WinsFor(Game.Chapter)>0){
-        for(int I=0;I<3;I++)Star(D,{X-140+I*34.,Y+457},15,Profile.StarsFor(Game.Chapter)>I?Gold:Dim);
-        D.Text(TEXT("最佳战绩   ")+N(Profile.BestFor(Game.Chapter)),X+68,Y+457,21,Ivory);
-    }else D.Text(Game.Twin()?TEXT("南桥路短，守好两路交汇处"):TEXT("沿山路布置防御，守住东边的城门"),X,Y+456,20,Sub,false);
 
-    Box2 Start{X-208,Y+505,416,80};
-    double Rise=D.Control(Start,112,true,true,Gold);
-    double Cy=Start.Center().Y+Rise;
-    Icon(D,Glyph::Play,{X-167,Cy},13,Ink);
-    D.Text(HasSave?TEXT("继续布防   ·   ")+OrderName(Saved.Round):FString(TEXT("开始布防")),X-5,Cy,27,Dark);
-    Key(D,{X+166,Cy},TEXT("回车"),54,Gold);
-    IconButton(D,{X-208,Y+602,201,62},101,Glyph::Book,TEXT("布防图鉴"),false,21);
-    IconButton(D,{X+7,Y+602,201,62},Action::Settings,Glyph::Settings,TEXT("游戏设置"),false,21);
-    if(HasSave){
-        D.Button({X-208,Y+680,416,53},113,TEXT("重新开局"),false,true,19);
+    // Fresh games open the atlas; a real checkpoint keeps its one-key resume.
+    const Box2 Main{X-216,Y+414,432,82};
+    const double Cy=Main.Center().Y+D.Control(Main,HasSave?112:Action::Campaign,true,true,Gold);
+    Icon(D,HasSave?Glyph::Play:Glyph::Map,{X-173,Cy},16,Ink);
+    D.Text(HasSave?TEXT("继续")+FString(Game.ChapterName())+TEXT("  ·  ")+OrderName(Saved.Round):FString(TEXT("选择关卡")),
+        X-5,Cy,HasSave?24:28,Dark);
+    Key(D,{X+174,Cy},TEXT("回车"),54,Gold);
+    const Box2 Alt{X-216,Y+513,432,65};
+    if(HasSave)IconButton(D,Alt,Action::Campaign,Glyph::Map,TEXT("选择关卡"),false,23);
+    else{
+        const double Y0=Alt.Center().Y+D.Control(Alt,112);
+        Icon(D,Glyph::Play,{X-120,Y0},13,Gold);
+        D.Text(TEXT("快速开始   ·   ")+FString(Game.ChapterName()),X+16,Y0,22,D.Over(112)?Gold:Ivory);
     }
-    double Foot=Y+(HasSave?775.:722.);
-    Knot(D,{X-135,Foot},4,Brass);Knot(D,{X+135,Foot},4,Brass);
-    D.Text(HasSave?TEXT("各关独立保存至本波布防阶段"):TEXT("各关布阵和战绩独立保存"),X,Foot,17,Sub,false);
+    IconButton(D,{X-216,Y+595,208,62},101,Glyph::Book,TEXT("布防图鉴"),false,21);
+    IconButton(D,{X+8,Y+595,208,62},Action::Settings,Glyph::Settings,TEXT("游戏设置"),false,21);
+    TitleRule(D,X,Y+699,196);
+    if(HasSave){
+        Shield(D,{X-138,Y+744},14,C(0xF6AB79));
+        D.Left(TEXT("城防 ")+N(Saved.Lives)+TEXT(" / ")+N(Game.MaxLives),X-116,Y+744,19,Ivory);
+        D.Box(X,Y+732,1,24,Line);
+        Coin(D,{X+44,Y+744},12);
+        D.Left(TEXT("金币 ")+N(Saved.Coins),X+64,Y+744,19,Gold);
+    }else if(Profile.WinsFor(Game.Chapter)>0){
+        for(int I=0;I<3;I++)Star(D,{X-148+I*32.,Y+744},14,Profile.StarsFor(Game.Chapter)>I?Gold:Dim);
+        D.Text(FString(Game.ChapterName())+TEXT("   最佳  ")+N(Profile.BestFor(Game.Chapter)),X+55,Y+744,19,Ivory);
+    }else D.Text(TEXT("择地筑塔，守住五波来敌"),X,Y+744,20,Sub,false);
     const double R=D.W-28,B=D.H-79;
     Box2 Sound{R-429,B,62,52};
     double DY=D.Control(Sound,103);
@@ -141,8 +144,9 @@ void FPassSession::Pause(Pen& D,const UPassProfile& Profile)
         Game.Hold?TEXT("返回战场   ·   战术暂停中"):TEXT("继续游戏"),true,25);
     IconButton(D,{X-288,Y+253,280,59},101,Glyph::Book,TEXT("布防图鉴"));
     IconButton(D,{X+8,Y+253,280,59},Action::Settings,Glyph::Settings,TEXT("游戏设置"));
-    D.Button({X-288,Y+325,280,57},114,Game.Fighting?TEXT("重试本波"):TEXT("重新开局"));
-    D.Button({X+8,Y+325,280,57},111,TEXT("返回主菜单"));
+    D.Button({X-288,Y+325,182,57},114,Game.Fighting?TEXT("重试本波"):TEXT("重新开局"));
+    IconButton(D,{X-94,Y+325,188,57},Action::Campaign,Glyph::Map,TEXT("选择关卡"),false,19);
+    D.Button({X+106,Y+325,182,57},111,TEXT("返回主菜单"));
     Rule(D,X-286,Y+406,572);
     ToggleButton(D,{X-288,Y+429,130,50},103,TEXT("声音"),!Profile.Muted);
     ToggleButton(D,{X-149,Y+429,130,50},104,TEXT("飘字"),Profile.Floating);
@@ -213,14 +217,17 @@ void FPassSession::Confirm(Pen& D)
     double X=D.CX,Y=D.CY;
     Dialog(D,{X-366,Y-174,732,348});
     const bool New=Prompt==EPrompt::NewGame,Rewind=Prompt==EPrompt::Retry,Quit=Prompt==EPrompt::Exit;
+    const bool Select=Prompt==EPrompt::Chapters;
     const bool InFight=Game.Fighting&&BeforeQuestion==EViewPage::Break;
     Col Hue=New||Quit?Coral:Gold;
     D.Dot({X,Y-123},22,Alpha(Hue,.14f),12);
     D.Text(TEXT("!"),X,Y-123,26,Hue);
-    D.Text(New?TEXT("重新开局？"):Rewind?TEXT("重试本波？"):Quit?TEXT("退出松风关？"):TEXT("返回主菜单？"),X,Y-62,32,Ivory);
+    const FString Question=New?TEXT("重新开始「")+FString(Game.ChapterName())+TEXT("」？"):
+        Rewind?TEXT("重试本波？"):Quit?TEXT("退出烽起关山？"):Select?TEXT("离开战斗，重新选关？"):TEXT("返回主菜单？");
+    D.Text(Question,X,Y-62,32,Ivory);
     D.Text(New?TEXT("仅重置本关布阵。其他关卡和最高战绩会保留。"):Rewind?TEXT("恢复本波开战前的金币、城防和布阵，可全额拆塔。"):
         Quit&&!InFight?TEXT("已保存的布阵和战绩会保留在本机。"):TEXT("保留本波开战前的布阵，当前战斗进度会丢失。"),X,Y-3,20,Sub,false);
     D.Button({X-303,Y+55,293,64},110,TEXT("Esc   取消"),false,true,21);
     const double Rise=D.Control({X+10,Y+55,293,64},116,true,PageAge>.14,Hue);
-    D.Text(New?TEXT("重新开局"):Rewind?TEXT("重试本波"):Quit?TEXT("确认退出"):TEXT("返回主菜单"),X+156,Y+87+Rise,22,PageAge>.14?Dark:Dim);
+    D.Text(New?TEXT("重新开局"):Rewind?TEXT("重试本波"):Quit?TEXT("确认退出"):Select?TEXT("选择关卡"):TEXT("返回主菜单"),X+156,Y+87+Rise,22,PageAge>.14?Dark:Dim);
 }
